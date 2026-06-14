@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import { Trophy, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import { Crystal3D } from './Crystal3D'
 
 interface LevelUpModalProps {
   isOpen: boolean
@@ -55,15 +56,9 @@ export function LevelUpModal({ isOpen, level, onClose }: LevelUpModalProps) {
               <X size={16} />
             </button>
 
-            {/* Trophy Icon with gentle float animation */}
-            <div className="flex justify-center mb-6">
-              <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                className="grid size-16 place-items-center rounded-2xl gold-fill shadow-lg"
-              >
-                <Trophy size={28} strokeWidth={1.8} />
-              </motion.div>
+            {/* Glowing 3D Crystal */}
+            <div className="flex justify-center mb-4">
+              <Crystal3D size={110} />
             </div>
 
             <span className="kicker">Ascension achieved</span>

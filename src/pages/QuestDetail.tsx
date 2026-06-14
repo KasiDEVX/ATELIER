@@ -10,6 +10,7 @@ import { ProgressRing } from '../components/ProgressRing'
 import { Quest, QuestSection, learningPath, getQuestById } from '../data/learningPath'
 import { UserProgress, QuestSubmission, SubmissionMethod } from '../data/userProgress'
 import { validationService } from '../services/validationService'
+import { CodeEditor } from '../components/CodeEditor'
 
 interface QuestDetailProps {
   userProgress: UserProgress
@@ -991,13 +992,11 @@ export function QuestDetail({
                             <label htmlFor="code-textarea" className="mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-ink-3)] block">
                               Source Code
                             </label>
-                            <textarea
-                              id="code-textarea"
+                            <CodeEditor
                               value={codeContent}
-                              onChange={(e) => setCodeContent(e.target.value)}
+                              onChange={setCodeContent}
+                              language={(selectedLanguage.toLowerCase() === 'react' ? 'javascript' : selectedLanguage.toLowerCase()) as any}
                               placeholder={`Paste your ${selectedLanguage} code here...`}
-                              className="w-full min-h-[200px] max-h-[400px] h-[240px] bg-[#0A0A0A] border border-[var(--color-rule)] rounded-xl p-4 text-xs font-mono text-[var(--color-ink-2)] resize-y focus:outline-none focus:border-[var(--color-accent-60)]"
-                              spellCheck={false}
                             />
                           </div>
 

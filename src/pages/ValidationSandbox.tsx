@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Beaker, CheckCircle2, XCircle, Play } from 'lucide-react';
 import { validateContent } from '../services/validators/ruleBasedValidator';
 import type { ObjectiveValidationResult } from '../types/validation';
+import { CodeEditor } from '../components/CodeEditor';
 
 const DEFAULT_HTML = `<form>
   <fieldset>
@@ -56,11 +57,11 @@ export function ValidationSandbox() {
             </button>
           </div>
           
-          <textarea
+          <CodeEditor
             value={htmlContent}
-            onChange={(e) => setHtmlContent(e.target.value)}
-            className="w-full flex-1 min-h-[400px] bg-[#0A0A0A] border border-[var(--color-ink-5)] rounded-md p-4 text-sm font-mono text-[var(--color-ink-2)] resize-none focus:outline-none focus:border-[var(--color-accent-60)]"
-            spellCheck={false}
+            onChange={setHtmlContent}
+            language="html"
+            placeholder="Write HTML code here..."
           />
         </div>
 

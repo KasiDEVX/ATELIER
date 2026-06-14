@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion'
-import { Award } from 'lucide-react'
 import { UserProgress } from '../data/userProgress'
 import { achievements, getDisplayData } from '../data/achievements'
 import { AchievementCard } from '../components/AchievementCard'
+import { Crystal3D } from '../components/Crystal3D'
 import {
   checkAchievementUnlocks,
   getAchievementProgress,
@@ -112,7 +112,9 @@ export function Achievements({ userProgress }: AchievementsProps) {
               Your earned achievements represent concrete evidence of interface and accessibility mastery.
             </p>
           </div>
-          <Award size={48} className="text-[var(--color-accent)] opacity-80 shrink-0 hidden md:block" />
+          <div className="shrink-0 hidden md:block">
+            <Crystal3D size={110} />
+          </div>
         </div>
       </motion.div>
 
