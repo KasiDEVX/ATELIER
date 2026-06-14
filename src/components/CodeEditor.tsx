@@ -24,15 +24,20 @@ function highlightCode(code: string, language: 'html' | 'css' | 'javascript' = '
     // Doctype: <!DOCTYPE html>
     escaped = escaped.replace(/(&lt;!DOCTYPE[\s\S]*?&gt;)/gi, '<span class="text-[var(--color-accent)] font-semibold">$1</span>');
 
-    // Tag names: <div or </div or > or />
-    escaped = escaped.replace(/(&lt;\/?[a-zA-Z0-9:-]+)(\s|&gt;)/g, '<span class="text-[#E2C08D] font-medium">$1</span>$2');
-    
-    // Self-closing slash and end bracket: /> or >
-    escaped = escaped.replace(/(\/?&gt;)/g, '<span class="text-[#E2C08D]">$1</span>');
-
-    // Attribute names and string values: class="foo"
-    escaped = escaped.replace(/(\s)([a-zA-Z0-9:-]+)(=)(["'])(.*?)\4/g, (match, space, name, eq, quote, val) => {
-      return `${space}<span class="text-[#A2C8EC]">${name}</span>${eq}<span class="text-[#A8C7A1]">${quote}${val}${quote}</span>`;
+    // HTML Tags
+    escaped = escaped.replace(/(&lt;\/?[a-zA-Z0-9:-]+[\s\S]*?&gt;)/g, (tagMatch) => {
+      // Highlight attributes first to avoid matching newly added span classes
+      let processed = tagMatch.replace(/(\s)([a-zA-Z0-9:-]+)(=)(["'])(.*?)\4/g, (attrMatch, space, name, eq, quote, val) => {
+        return `${space}<span class="text-[#A2C8EC]">${name}</span>${eq}<span class="text-[#A8C7A1]">${quote}${val}${quote}</span>`;
+      });
+      
+      // Highlight tag name
+      processed = processed.replace(/^(&lt;\/?[a-zA-Z0-9:-]+)/, '<span class="text-[#E2C08D] font-medium">$1</span>');
+      
+      // Highlight closing bracket
+      processed = processed.replace(/(\/?&gt;)$/, '<span class="text-[#E2C08D]">$1</span>');
+      
+      return processed;
     });
 
     return escaped;
