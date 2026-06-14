@@ -1,7 +1,36 @@
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useEffect } from 'react'
+import { motion, AnimatePresence, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-import { Compass, BookOpen, Award, Zap, Code2, Users } from 'lucide-react'
+import { Compass, ChevronRight, Lock, Mail, Star, Shield, Trophy, CheckCircle2, Swords, Target } from 'lucide-react'
+
+// --- Animated XP Counter ---
+function XPCounter({ target }: { target: number }) {
+  const [count, setCount] = useState(0)
+  
+  useEffect(() => {
+    let startTime: number
+    const duration = 2000 
+    
+    const animate = (time: number) => {
+      if (!startTime) startTime = time
+      const progress = Math.min((time - startTime) / duration, 1)
+      const easeProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress)
+      setCount(Math.floor(easeProgress * target))
+      
+      if (progress < 1) {
+        requestAnimationFrame(animate)
+      }
+    }
+    
+    requestAnimationFrame(animate)
+  }, [target])
+
+  return (
+    <span className="mono text-[var(--color-accent)] font-bold tabular-nums">
+      {count.toLocaleString()} XP
+    </span>
+  )
+}
 
 export function LandingPage() {
   const { signIn, signUp } = useAuth()
@@ -11,6 +40,23 @@ export function LandingPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
+
+  // Mouse Parallax for Left Column Background Elements
+  const mouseX = useMotionValue(0)
+  const mouseY = useMotionValue(0)
+  const parallaxX1 = useSpring(useMotionTemplate`calc(${mouseX}px * 0.02)`, { stiffness: 100, damping: 30 })
+  const parallaxY1 = useSpring(useMotionTemplate`calc(${mouseY}px * 0.02)`, { stiffness: 100, damping: 30 })
+  const parallaxX2 = useSpring(useMotionTemplate`calc(${mouseX}px * -0.03)`, { stiffness: 100, damping: 30 })
+  const parallaxY2 = useSpring(useMotionTemplate`calc(${mouseY}px * -0.03)`, { stiffness: 100, damping: 30 })
+
+  useEffect(() => {
+    const handleGlobalMouseMove = (e: MouseEvent) => {
+      mouseX.set(e.clientX - window.innerWidth / 2)
+      mouseY.set(e.clientY - window.innerHeight / 2)
+    }
+    window.addEventListener('mousemove', handleGlobalMouseMove)
+    return () => window.removeEventListener('mousemove', handleGlobalMouseMove)
+  }, [mouseX, mouseY])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -37,90 +83,97 @@ export function LandingPage() {
     setSuccess(null)
   }
 
+  const progressionSteps = [
+    { rank: 'Novice', level: 'Lvl 1-10', quest: 'Foundations', active: true },
+    { rank: 'Apprentice', level: 'Lvl 11-25', quest: 'Core Modules', active: false },
+    { rank: 'Journeyman', level: 'Lvl 26-45', quest: 'Advanced Trails', active: false },
+    { rank: 'Expert', level: 'Lvl 46-70', quest: 'Boss Battles', active: false },
+    { rank: 'Master', level: 'Lvl 71+', quest: 'Real-World Mastery', active: false }
+  ]
+
   return (
-    <div className="grain min-h-screen text-[var(--color-ink)] flex flex-col lg:flex-row relative overflow-hidden">
-      {/* Background Atmosphere */}
-      <div className="atmosphere" />
+    <div className="grain min-h-screen text-[var(--color-ink)] flex flex-col lg:flex-row relative overflow-hidden bg-[var(--color-paper)]">
       
       {/* 
         ========================================
         LEFT COLUMN: BRAND STORYTELLING
         ========================================
       */}
-      <div className="flex-1 lg:w-1/2 relative z-10 p-6 lg:p-12 xl:p-20 flex flex-col justify-center border-b lg:border-b-0 lg:border-r border-[var(--color-rule)]" style={{ background: 'var(--color-paper)' }}>
+      <div className="flex-1 lg:w-[60%] relative z-10 p-6 lg:p-12 xl:p-24 flex flex-col justify-center border-b lg:border-b-0 lg:border-r border-[var(--color-rule)] overflow-hidden">
+        
+        {/* Dynamic Typography Mask / Glowing Core */}
+        <div className="absolute top-1/2 left-[20%] -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,var(--color-accent-10),transparent_60%)] blur-[100px] pointer-events-none z-0" />
+
+        {/* Foreground Editorial Content */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-xl mx-auto lg:mx-0 w-full"
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 w-full max-w-2xl"
         >
-          {/* Logo / Kicker */}
-          <div className="flex items-center gap-3 mb-8">
-            <div className="grid size-10 place-items-center rounded-lg gold-fill">
+          {/* Logo */}
+          <div className="flex items-center gap-3 mb-12">
+            <div className="grid size-10 place-items-center rounded-lg gold-fill shadow-[0_0_20px_var(--color-accent-25)]">
               <Compass size={20} strokeWidth={1.5} />
             </div>
-            <span className="mono text-[var(--text-xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-accent)]">
-              Atelier
+            <span className="mono text-[var(--text-xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-2)]">
+              Atelier Protocol
             </span>
           </div>
 
-          <h1 className="display leading-tight mb-6" style={{ fontSize: 'var(--text-display)' }}>
-            Master Your Craft
+          {/* Oversized Editorial Typography */}
+          <h1 className="display leading-[0.9] tracking-[-0.03em] mb-8" 
+              style={{ fontSize: 'clamp(3.5rem, 8vw, 7rem)' }}>
+            <span className="block text-[var(--color-ink-3)]">Master</span>
+            <span className="block bg-clip-text text-transparent bg-gradient-to-r from-[var(--color-ink)] via-[var(--color-ink)] to-[var(--color-accent)]">Your Craft.</span>
           </h1>
           
-          <p className="mb-12 text-[var(--color-ink-2)]" style={{ fontSize: 'var(--text-lg)', lineHeight: 1.6 }}>
-            A gamified learning platform built for serious developers. Embark on structured questlines, earn experience points, and ascend through the ranks as you master real-world frontend engineering.
+          <div className="h-px w-24 bg-[var(--color-accent-55)] mb-8" />
+
+          <p className="text-[var(--color-ink-2)] max-w-lg mb-12 font-light flex flex-col gap-2" 
+             style={{ fontSize: 'var(--text-lg)', lineHeight: 1.6 }}>
+            <span>Complete quests. Build real projects. Validate mastery.</span>
+            <span>Earn <XPCounter target={15420} /> and rise through the ranks.</span>
           </p>
 
-          {/* Rank Progression Visualization */}
-          <div className="mb-12">
-            <h3 className="mono text-[var(--text-3xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-3)] mb-4">
-              Ascension Path
+          {/* Elegant Rank Index - Focused on Progression */}
+          <div className="relative mt-8">
+            <h3 className="mono text-[var(--text-3xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-3)] mb-6 flex items-center gap-4">
+              Progression System <span className="h-px flex-1 bg-[var(--color-rule-2)]" />
             </h3>
-            <div className="flex items-center gap-2 overflow-x-auto pb-4 hide-scrollbar">
-              {['Novice', 'Apprentice', 'Journeyman', 'Expert', 'Master'].map((rank, i, arr) => (
-                <div key={rank} className="flex items-center gap-2 flex-shrink-0">
-                  <div className="px-3 py-1.5 rounded-full border border-[var(--color-rule)] flex items-center gap-2" style={{ background: 'var(--color-paper-2)' }}>
-                    <div className="size-2 rounded-full" style={{ background: `color-mix(in oklch, var(--color-accent) ${20 + (i * 20)}%, transparent)` }} />
-                    <span className="text-[var(--text-xs)] text-[var(--color-ink-2)]">{rank}</span>
+            
+            <div className="flex flex-col gap-1 relative pl-4 border-l border-[var(--color-rule)]">
+              {progressionSteps.map((step, i) => (
+                <motion.div 
+                  key={step.rank}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.5 + (i * 0.1), duration: 0.5 }}
+                  className="group relative py-3 pl-6"
+                >
+                  {/* Timeline Indicator */}
+                  <div className="absolute left-[-21px] top-1/2 -translate-y-1/2 flex items-center justify-center w-10 h-10">
+                    <div className="size-2.5 rounded-full border border-[var(--color-paper)] z-10 transition-all duration-500 group-hover:scale-150 group-hover:shadow-[0_0_10px_var(--color-accent)]" 
+                         style={{ background: step.active ? 'var(--color-accent)' : `color-mix(in oklch, var(--color-accent) ${20 + (i * 15)}%, transparent)` }} 
+                    />
                   </div>
-                  {i < arr.length - 1 && (
-                    <div className="w-8 h-[1px] bg-[var(--color-rule)] opacity-50" />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
 
-          {/* Core Features */}
-          <div className="grid sm:grid-cols-2 gap-6">
-            <div className="flex gap-4">
-              <div className="shrink-0 mt-1 text-[var(--color-accent)]"><BookOpen size={18} /></div>
-              <div>
-                <h4 className="text-[var(--text-sm)] mb-1">Structured Quests</h4>
-                <p className="text-[var(--text-xs)] text-[var(--color-ink-3)]">Follow curated learning paths designed to build production-ready skills.</p>
-              </div>
-            </div>
-            <div className="flex gap-4">
-              <div className="shrink-0 mt-1 text-[var(--color-accent)]"><Zap size={18} /></div>
-              <div>
-                <h4 className="text-[var(--text-sm)] mb-1">XP & Levels</h4>
-                <p className="text-[var(--text-xs)] text-[var(--color-ink-3)]">Earn experience points for completing objectives and unlocking achievements.</p>
-              </div>
-            </div>
-            <div className="flex gap-4">
-              <div className="shrink-0 mt-1 text-[var(--color-accent)]"><Code2 size={18} /></div>
-              <div>
-                <h4 className="text-[var(--text-sm)] mb-1">Real-World Code</h4>
-                <p className="text-[var(--text-xs)] text-[var(--color-ink-3)]">Write actual code that runs in your environment, not just in-browser toys.</p>
-              </div>
-            </div>
-            <div className="flex gap-4">
-              <div className="shrink-0 mt-1 text-[var(--color-accent)]"><Users size={18} /></div>
-              <div>
-                <h4 className="text-[var(--text-sm)] mb-1">AI Mentorship</h4>
-                <p className="text-[var(--text-xs)] text-[var(--color-ink-3)]">Get contextual feedback and guidance when you hit roadblocks.</p>
-              </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-4">
+                      <span className="display text-[var(--text-md)] tracking-wide text-[var(--color-ink-2)] group-hover:text-[var(--color-ink)] transition-colors duration-300">
+                        {step.rank}
+                      </span>
+                      <span className="mono text-[var(--text-2xs)] px-2 py-0.5 rounded-full bg-[var(--color-paper-2)] border border-[var(--color-rule)] text-[var(--color-ink-3)]">
+                        {step.level}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-[var(--color-ink-3)] group-hover:text-[var(--color-accent-2)] transition-colors duration-300">
+                      <Target size={14} />
+                      <span className="text-[var(--text-xs)]">{step.quest}</span>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
             </div>
           </div>
         </motion.div>
@@ -131,130 +184,145 @@ export function LandingPage() {
         RIGHT COLUMN: AUTHENTICATION
         ========================================
       */}
-      <div className="flex-1 lg:w-1/2 relative z-10 p-6 lg:p-12 xl:p-20 flex items-center justify-center">
+      <div className="flex-1 lg:w-[40%] relative z-20 p-6 lg:p-12 xl:p-20 flex flex-col items-center justify-center bg-[var(--color-paper)] lg:bg-[radial-gradient(ellipse_at_center,var(--color-paper-2),var(--color-paper))] border-l border-[var(--color-rule)]">
+        
+        {/* Contextual Stats above the form */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.3 }}
+          className="w-full max-w-md mb-8 flex items-center justify-center gap-4 text-[var(--text-xs)] text-[var(--color-ink-3)] mono uppercase tracking-widest text-center"
+        >
+          <div className="flex items-center gap-2"><Target size={14} className="text-[var(--color-accent-2)]" /> 50+ Quests</div>
+          <span className="text-[var(--color-rule)]">•</span>
+          <div className="flex items-center gap-2"><Trophy size={14} className="text-[var(--color-accent-2)]" /> Achievements</div>
+        </motion.div>
+
         <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1, delay: 0.5 }}
           className="w-full max-w-md relative"
         >
-          {/* Ornamental border container */}
-          <div 
-            className="absolute -inset-4 md:-inset-8 border border-[var(--color-rule)] opacity-50 rounded-2xl pointer-events-none"
-            style={{ 
-              background: 'linear-gradient(135deg, var(--color-transparent), var(--color-accent-04))' 
-            }}
-          />
-          
-          <div 
-            className="relative p-8 md:p-10 rounded-[var(--radius-card)] border border-[var(--color-rule)] backdrop-blur-sm"
-            style={{ background: 'var(--color-paper-2)' }}
-          >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={mode}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3 }}
-              >
-                <div className="mb-8">
-                  <div className="kicker mb-2 text-[var(--color-accent)]">
-                    {mode === 'login' ? 'Welcome Back' : 'Begin Your Journey'}
-                  </div>
-                  <h2 className="display text-[var(--text-2xl)]">
-                    {mode === 'login' ? 'Sign In' : 'Create Account'}
-                  </h2>
-                </div>
-
-                <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-                  <div>
-                    <label
-                      htmlFor="auth-email"
-                      className="mono text-[var(--text-3xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-3)] mb-2 block"
-                    >
-                      Email
-                    </label>
-                    <input
-                      id="auth-email"
-                      type="email"
-                      value={email}
-                      onChange={e => setEmail(e.target.value)}
-                      required
-                      autoComplete="email"
-                      className="w-full px-4 py-3 bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] text-[var(--color-ink)] focus:outline-none transition-colors duration-200"
-                      onFocus={e => e.currentTarget.style.borderColor = 'var(--color-accent-soft)'}
-                      onBlur={e => e.currentTarget.style.borderColor = 'var(--color-rule)'}
-                    />
+          <div className="w-full relative rounded-[var(--radius-card)]">
+            <div 
+              className="relative p-8 md:p-10 rounded-[var(--radius-card)] border border-[var(--color-rule)] backdrop-blur-md overflow-hidden shadow-2xl"
+              style={{ background: 'oklch(10% 0.007 60 / 0.9)' }}
+            >
+              {/* Subtle glass reflection highlight */}
+              <div className="absolute inset-0 bg-gradient-to-br from-[var(--color-ink-3)]/10 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+              
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={mode}
+                  initial={{ opacity: 0, x: mode === 'login' ? -20 : 20, filter: 'blur(4px)' }}
+                  animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, x: mode === 'login' ? 20 : -20, filter: 'blur(4px)' }}
+                  transition={{ duration: 0.4, ease: "easeInOut" }}
+                >
+                  <div className="mb-10 text-center relative z-10">
+                    <div className="kicker mb-3 text-[var(--color-accent)] inline-block px-3 py-1 bg-[var(--color-accent-08)] rounded-full border border-[var(--color-accent-15)]">
+                      {mode === 'login' ? 'Authentication' : 'Initiation'}
+                    </div>
+                    <h2 className="display text-[var(--text-2xl)] tracking-tight">
+                      {mode === 'login' ? 'Welcome Back' : 'Forge Account'}
+                    </h2>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="auth-password"
-                      className="mono text-[var(--text-3xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-3)] mb-2 block"
-                    >
-                      Password
-                    </label>
-                    <input
-                      id="auth-password"
-                      type="password"
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      required
-                      minLength={6}
-                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      className="w-full px-4 py-3 bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] text-[var(--color-ink)] focus:outline-none transition-colors duration-200"
-                      onFocus={e => e.currentTarget.style.borderColor = 'var(--color-accent-soft)'}
-                      onBlur={e => e.currentTarget.style.borderColor = 'var(--color-rule)'}
-                    />
-                  </div>
-
-                  {/* Messages */}
-                  <AnimatePresence>
-                    {error && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="text-[var(--text-xs)] text-[var(--color-danger)] mono px-3 py-2 bg-[oklch(64%_0.16_25/0.08)] rounded-[var(--radius-input)] border border-[oklch(64%_0.16_25/0.2)]"
+                  <form onSubmit={handleSubmit} className="flex flex-col gap-5 relative z-10">
+                    <div className="group/input">
+                      <label
+                        htmlFor="auth-email"
+                        className="mono flex items-center gap-2 text-[var(--text-3xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-3)] mb-2 group-focus-within/input:text-[var(--color-accent)] transition-colors"
                       >
-                        {error}
-                      </motion.div>
-                    )}
-                    {success && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="text-[var(--text-xs)] text-[var(--color-success)] mono px-3 py-2 bg-[oklch(68%_0.10_150/0.08)] rounded-[var(--radius-input)] border border-[oklch(68%_0.10_150/0.2)]"
+                        <Mail size={12} /> Email Address
+                      </label>
+                      <input
+                        id="auth-email"
+                        type="email"
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        required
+                        autoComplete="email"
+                        className="w-full px-4 py-3.5 bg-[var(--color-paper-3)] border border-[var(--color-rule)] rounded-[var(--radius-input)] text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent-soft)] transition-all duration-300 shadow-inner"
+                      />
+                    </div>
+
+                    <div className="group/input">
+                      <label
+                        htmlFor="auth-password"
+                        className="mono flex items-center gap-2 text-[var(--text-3xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-3)] mb-2 group-focus-within/input:text-[var(--color-accent)] transition-colors"
                       >
-                        {success}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                        <Lock size={12} /> Password
+                      </label>
+                      <input
+                        id="auth-password"
+                        type="password"
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                        required
+                        minLength={6}
+                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        className="w-full px-4 py-3.5 bg-[var(--color-paper-3)] border border-[var(--color-rule)] rounded-[var(--radius-input)] text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent-soft)] transition-all duration-300 shadow-inner"
+                      />
+                    </div>
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="btn btn-primary w-full h-12 mt-2 transition-all"
-                    style={{ opacity: loading ? 0.5 : 1 }}
-                  >
-                    {loading ? 'Processing...' : mode === 'login' ? 'Sign In' : 'Create Account'}
-                  </button>
-                </form>
+                    {/* Feedback Messages */}
+                    <AnimatePresence>
+                      {error && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0, y: -10 }}
+                          animate={{ opacity: 1, height: 'auto', y: 0 }}
+                          exit={{ opacity: 0, height: 0, y: -10 }}
+                          className="text-[var(--text-xs)] text-[var(--color-danger)] mono px-4 py-3 bg-[oklch(64%_0.16_25/0.08)] rounded-[var(--radius-input)] border border-[oklch(64%_0.16_25/0.2)] flex items-center gap-2"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-danger)] animate-pulse" />
+                          {error}
+                        </motion.div>
+                      )}
+                      {success && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0, y: -10 }}
+                          animate={{ opacity: 1, height: 'auto', y: 0 }}
+                          exit={{ opacity: 0, height: 0, y: -10 }}
+                          className="text-[var(--text-xs)] text-[var(--color-success)] mono px-4 py-3 bg-[oklch(68%_0.10_150/0.08)] rounded-[var(--radius-input)] border border-[oklch(68%_0.10_150/0.2)] flex items-center gap-2"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-success)]" />
+                          {success}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
-                <div className="mt-8 text-center text-[var(--text-xs)] text-[var(--color-ink-3)]">
-                  {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-                  <button
-                    type="button"
-                    onClick={toggleMode}
-                    className="text-[var(--color-accent)] hover:underline underline-offset-4 transition-all"
-                  >
-                    {mode === 'login' ? 'Create one' : 'Sign in'}
-                  </button>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="btn btn-primary w-full h-12 mt-4 transition-all duration-300 flex items-center justify-center gap-2 group/btn relative overflow-hidden"
+                      style={{ opacity: loading ? 0.7 : 1 }}
+                    >
+                      <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover/btn:animate-[shimmer_1.5s_infinite]" />
+                      <span className="relative z-10 font-medium">
+                        {loading ? 'Authenticating...' : mode === 'login' ? 'Initialize Session' : 'Begin Journey'}
+                      </span>
+                      {!loading && (
+                        <ChevronRight size={16} className="relative z-10 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                      )}
+                    </button>
+                  </form>
+
+                  <div className="mt-8 text-center text-[var(--text-xs)] text-[var(--color-ink-3)] pt-6 border-t border-[var(--color-rule)]">
+                    {mode === 'login' ? "New to the protocol? " : 'Already established? '}
+                    <button
+                      type="button"
+                      onClick={toggleMode}
+                      className="text-[var(--color-accent)] font-medium hover:text-[var(--color-accent-3)] transition-colors focus:outline-none group/link relative inline-flex items-center gap-1"
+                    >
+                      {mode === 'login' ? 'Create an account' : 'Sign in here'}
+                      <span className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[var(--color-accent)] transition-all duration-300 group-hover/link:w-full" />
+                    </button>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
         </motion.div>
       </div>

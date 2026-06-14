@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@layer utilities {
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+}
+
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R4 V4
  * Hallmark · macrostructure: Workbench · genre: atmospheric · tone: quiet mastery
  * theme: custom warm-jet · design-system: tokens.css · contrast: pass (40-41)

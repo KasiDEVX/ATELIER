@@ -604,11 +604,10 @@ export function QuestDetail({
       </div>
 
       {/* Main Grid */}
-      {/* Main Grid */}
-      <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr] lg:grid-cols-2 items-start">
+      <div className="grid gap-6 xl:grid-cols-[1fr_340px] items-start">
 
-        {/* Left Column (Briefing, resources, and mentor help) */}
-        <div className="min-w-0 space-y-6">
+        {/* Left Column (Main content) */}
+        <div className="min-w-0 overflow-hidden">
           <AnimatePresence custom={slideDirection} mode="wait">
             <motion.div
               key={displayedQuestId}
@@ -619,6 +618,7 @@ export function QuestDetail({
               exit="exit"
               className="space-y-6"
             >
+
           {/* HERO CARD */}
           <motion.div variants={lift} className="surface-2 gold-edge rounded-2xl p-6 sm:p-10 relative overflow-hidden">
             <div className="relative z-10">
@@ -657,6 +657,79 @@ export function QuestDetail({
                   <div className="mono text-sm text-[var(--color-ink-2)] mt-1">{currentQuest.estimatedTime}</div>
                 </div>
               </div>
+            </div>
+          </motion.div>
+
+          {/* OBJECTIVES */}
+          <motion.div variants={lift} className="surface-2 gold-edge rounded-2xl p-6 sm:p-8">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <span className="kicker">Verify Mastery</span>
+                <h3 className="type-xl display mt-1">Quest Objectives</h3>
+              </div>
+              <ShieldCheck size={20} className="text-[var(--color-accent)]" />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {currentQuest.objectives.map((obj, idx) => {
+                const isObjCompleted = objectiveCompletionStatus[idx]
+                const isObjFailed = objectiveFailedStatus[idx]
+
+                return (
+                  <div
+                    key={obj.id}
+                    className={`surface-3 rounded-xl p-5 border flex items-start gap-3.5 transition-all duration-300 ${
+                      isObjCompleted 
+                        ? 'border-emerald-500/20 bg-emerald-500/05' 
+                        : isObjFailed
+                          ? 'border-red-500/20 bg-red-500/05'
+                          : 'border-[var(--color-rule)]'
+                    }`}
+                  >
+                    <div className="grid place-items-center mt-0.5 size-4 relative shrink-0">
+                      <AnimatePresence mode="wait">
+                        {isObjCompleted ? (
+                          <motion.div
+                            key="checked"
+                            initial={{ scale: 0, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0, opacity: 0 }}
+                            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                          >
+                            <CheckCircle2 size={16} className="text-[var(--color-accent)]" />
+                          </motion.div>
+                        ) : isObjFailed ? (
+                          <motion.div
+                            key="failed"
+                            initial={{ scale: 0, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0, opacity: 0 }}
+                            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                          >
+                            <AlertCircle size={16} className="text-red-400" />
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="unchecked"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            className="size-4 rounded-full border border-[var(--color-rule)]"
+                          />
+                        )}
+                      </AnimatePresence>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-[var(--color-ink)]">{obj.description}</div>
+                      <div className={`mt-1 mono text-[9px] uppercase tracking-[0.1em] font-semibold ${
+                        isObjCompleted ? 'text-emerald-400' : isObjFailed ? 'text-red-400' : 'text-[var(--color-ink-3)]'
+                      }`}>
+                        {isObjCompleted ? '✓ Verified' : isObjFailed ? '❌ Failed' : '○ Pending'}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </motion.div>
 
@@ -785,264 +858,6 @@ export function QuestDetail({
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
-
-
-          {/* AI MENTOR PANEL (Moved to Left Column) */}
-          {/* AI MENTOR PANEL */}
-          <div className="surface-2 gold-edge rounded-2xl p-6 flex flex-col gap-5">
-            <div className="flex items-center gap-3">
-              <div className="grid size-9 place-items-center rounded-lg gold-fill">
-                <MessageSquareText size={16} strokeWidth={1.6} />
-              </div>
-              <div>
-                <h4 className="display text-sm font-medium text-[var(--color-ink)]">AI Mentor</h4>
-                <div className="mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-accent-2)] mt-0.5">INTELLIGENT GUIDE</div>
-              </div>
-            </div>
-
-            <div className="surface-3 rounded-xl p-4 border border-[var(--color-rule)] min-h-[160px] flex flex-col relative overflow-hidden">
-              <AnimatePresence mode="wait">
-                {mentorState === 'idle' && (
-                  <motion.div
-                    key="idle"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex-1 flex flex-col items-center justify-center text-center p-4"
-                  >
-                    <HelpCircle size={32} className="text-[var(--color-rule)] stroke-[1.2] mb-3" />
-                    <p className="text-xs text-[var(--color-ink-3)] leading-relaxed">
-                      Need help? Ask for explanations, hint pointers, or code reviews relating to this quest's objectives.
-                    </p>
-                  </motion.div>
-                )}
-
-                {mentorState === 'typing' && (
-                  <motion.div
-                    key="typing"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex-1 flex flex-col items-center justify-center"
-                  >
-                    <div className="flex gap-1.5 items-center">
-                      <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-bounce" style={{ animationDelay: '300ms' }} />
-                    </div>
-                    <span className="mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-ink-3)] mt-3">Analyzing Quest Context...</span>
-                  </motion.div>
-                )}
-
-                {mentorState === 'active' && (
-                  <motion.div
-                    key="active"
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="flex-1 flex flex-col justify-between"
-                  >
-                    <p className="text-xs text-[var(--color-ink-2)] leading-relaxed italic pr-1">
-                      "{getMentorContent()}"
-                    </p>
-                    <div className="border-t border-[var(--color-rule-2)] pt-3 mt-3 flex items-center justify-between">
-                      <span className="mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-accent)] font-medium">Verified Guide</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMentorState('idle')
-                          setMentorAction(null)
-                        }}
-                        className="text-[10px] mono text-[var(--color-ink-3)] hover:text-[var(--color-ink)] cursor-pointer"
-                      >
-                        Reset Guide
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => triggerMentorAction('explain')}
-                disabled={mentorState === 'typing'}
-                className="btn btn-ghost h-10 w-full rounded-xl text-xs flex justify-between px-4 hover:border-[var(--color-accent-soft)] hover:bg-[var(--color-accent-04)] cursor-pointer disabled:opacity-40"
-              >
-                <span>Explain Concept</span>
-                <ChevronRight size={12} className="text-[var(--color-ink-3)]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => triggerMentorAction('hint')}
-                disabled={mentorState === 'typing'}
-                className="btn btn-ghost h-10 w-full rounded-xl text-xs flex justify-between px-4 hover:border-[var(--color-accent-soft)] hover:bg-[var(--color-accent-04)] cursor-pointer disabled:opacity-40"
-              >
-                <span>Give Hint</span>
-                <ChevronRight size={12} className="text-[var(--color-ink-3)]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => triggerMentorAction('review')}
-                disabled={mentorState === 'typing'}
-                className="btn btn-ghost h-10 w-full rounded-xl text-xs flex justify-between px-4 hover:border-[var(--color-accent-soft)] hover:bg-[var(--color-accent-04)] cursor-pointer disabled:opacity-40"
-              >
-                <span>Review Code</span>
-                <ChevronRight size={12} className="text-[var(--color-ink-3)]" />
-              </button>
-            </div>
-          </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Right Column (Sticky IDE Workbench) */}
-        <div className="space-y-6 xl:sticky xl:top-6">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={displayedQuestId}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-6"
-            >
-          {/* PROGRESS CARD */}
-          <div className="surface-2 gold-edge rounded-2xl p-6 flex flex-col gap-6">
-            <div>
-              <span className="kicker">Quest Progression</span>
-              <div className="flex justify-between items-baseline mt-1.5">
-                <span className="mono text-xs text-[var(--color-ink-2)]">{chapterText}</span>
-                <span className="mono text-[10px] text-[var(--color-ink-3)]">
-                  {completionPct}% Complete
-                </span>
-              </div>
-              <div className="mt-2.5 flex items-center justify-between border-t border-[var(--color-rule)]/40 pt-2">
-                <span className="text-[9px] mono text-[var(--color-ink-3)] uppercase tracking-[0.1em]">Mastery</span>
-                {questMastered ? (
-                  <span className="text-[10px] font-semibold text-emerald-400 flex items-center gap-1.5">
-                    <Sparkles size={11} className="animate-pulse" /> Mastered
-                  </span>
-                ) : (
-                  <span className="text-[10px] text-[var(--color-ink-3)] flex items-center gap-1.5 font-medium">
-                    <ShieldCheck size={11} /> Pending
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-center py-2">
-              <ProgressRing pct={completionPct} />
-            </div>
-
-            {/* Pagination Controls */}
-            <div className="grid grid-cols-3 gap-2 border-t border-[var(--color-rule)] pt-5">
-              <button
-                type="button"
-                onClick={handlePrev}
-                disabled={activeIndex === 0}
-                className="flex flex-col items-center justify-center py-2 px-1 rounded-lg surface-3 border border-[var(--color-rule)] text-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--color-paper-4)] transition-all cursor-pointer"
-              >
-                <ArrowLeft size={13} className="text-[var(--color-ink-2)]" />
-                <span className="mono text-[8px] uppercase tracking-[0.1em] text-[var(--color-ink-3)] mt-1.5">Prev Quest</span>
-              </button>
-
-              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-lg surface-3 border border-[var(--color-accent-soft)] bg-[var(--color-accent-04)] text-center">
-                <div className={`size-2 rounded-full ${isActiveQuest ? 'bg-[var(--color-accent-3)]' : isQuestCompleted ? 'bg-[var(--color-success)]' : 'bg-[var(--color-rule)]'}`} />
-                <span className="mono text-[8px] uppercase tracking-[0.1em] text-[var(--color-accent)] mt-2">
-                  {isActiveQuest ? 'Active' : isQuestCompleted ? 'Done' : 'Locked'}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleNext}
-                disabled={activeIndex === activeSection.quests.length - 1}
-                className="flex flex-col items-center justify-center py-2 px-1 rounded-lg surface-3 border border-[var(--color-rule)] text-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--color-paper-4)] transition-all cursor-pointer"
-              >
-                <ArrowRight size={13} className="text-[var(--color-ink-2)]" />
-                <span className="mono text-[8px] uppercase tracking-[0.1em] text-[var(--color-ink-3)] mt-1.5">Next Quest</span>
-              </button>
-            </div>
-          </div>
-
-
-          {/* OBJECTIVES (Moved to Right Column Pinned Panel) */}
-          {/* OBJECTIVES */}
-          <motion.div variants={lift} className="surface-2 gold-edge rounded-2xl p-6 sm:p-8">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <span className="kicker">Verify Mastery</span>
-                <h3 className="type-xl display mt-1">Quest Objectives</h3>
-              </div>
-              <ShieldCheck size={20} className="text-[var(--color-accent)]" />
-            </div>
-
-            <div className="grid gap-3.5 grid-cols-1">
-              {currentQuest.objectives.map((obj, idx) => {
-                const isObjCompleted = objectiveCompletionStatus[idx]
-                const isObjFailed = objectiveFailedStatus[idx]
-
-                return (
-                  <div
-                    key={obj.id}
-                    className={`surface-3 rounded-xl p-5 border flex items-start gap-3.5 transition-all duration-300 ${
-                      isObjCompleted 
-                        ? 'border-emerald-500/20 bg-emerald-500/05' 
-                        : isObjFailed
-                          ? 'border-red-500/20 bg-red-500/05'
-                          : 'border-[var(--color-rule)]'
-                    }`}
-                  >
-                    <div className="grid place-items-center mt-0.5 size-4 relative shrink-0">
-                      <AnimatePresence mode="wait">
-                        {isObjCompleted ? (
-                          <motion.div
-                            key="checked"
-                            initial={{ scale: 0, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0, opacity: 0 }}
-                            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                          >
-                            <CheckCircle2 size={16} className="text-[var(--color-accent)]" />
-                          </motion.div>
-                        ) : isObjFailed ? (
-                          <motion.div
-                            key="failed"
-                            initial={{ scale: 0, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0, opacity: 0 }}
-                            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                          >
-                            <AlertCircle size={16} className="text-red-400" />
-                          </motion.div>
-                        ) : (
-                          <motion.div
-                            key="unchecked"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="size-4 rounded-full border border-[var(--color-rule)]"
-                          />
-                        )}
-                      </AnimatePresence>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-[var(--color-ink)]">{obj.description}</div>
-                      <div className={`mt-1 mono text-[9px] uppercase tracking-[0.1em] font-semibold ${
-                        isObjCompleted ? 'text-emerald-400' : isObjFailed ? 'text-red-400' : 'text-[var(--color-ink-3)]'
-                      }`}>
-                        {isObjCompleted ? '✓ Verified' : isObjFailed ? '❌ Failed' : '○ Pending'}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
           </motion.div>
 
           {/* ── UNIFIED SUBMISSION SECTION ── */}
@@ -1479,8 +1294,179 @@ export function QuestDetail({
               </div>
             </motion.div>
           )}
-            </motion.div>
-          </AnimatePresence>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+
+        {/* Right Column (Sidebar) */}
+        <div className="space-y-6">
+
+          {/* PROGRESS CARD */}
+          <div className="surface-2 gold-edge rounded-2xl p-6 flex flex-col gap-6">
+            <div>
+              <span className="kicker">Quest Progression</span>
+              <div className="flex justify-between items-baseline mt-1.5">
+                <span className="mono text-xs text-[var(--color-ink-2)]">{chapterText}</span>
+                <span className="mono text-[10px] text-[var(--color-ink-3)]">
+                  {completionPct}% Complete
+                </span>
+              </div>
+              <div className="mt-2.5 flex items-center justify-between border-t border-[var(--color-rule)]/40 pt-2">
+                <span className="text-[9px] mono text-[var(--color-ink-3)] uppercase tracking-[0.1em]">Mastery</span>
+                {questMastered ? (
+                  <span className="text-[10px] font-semibold text-emerald-400 flex items-center gap-1.5">
+                    <Sparkles size={11} className="animate-pulse" /> Mastered
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-[var(--color-ink-3)] flex items-center gap-1.5 font-medium">
+                    <ShieldCheck size={11} /> Pending
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-center py-2">
+              <ProgressRing pct={completionPct} />
+            </div>
+
+            {/* Pagination Controls */}
+            <div className="grid grid-cols-3 gap-2 border-t border-[var(--color-rule)] pt-5">
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={activeIndex === 0}
+                className="flex flex-col items-center justify-center py-2 px-1 rounded-lg surface-3 border border-[var(--color-rule)] text-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--color-paper-4)] transition-all cursor-pointer"
+              >
+                <ArrowLeft size={13} className="text-[var(--color-ink-2)]" />
+                <span className="mono text-[8px] uppercase tracking-[0.1em] text-[var(--color-ink-3)] mt-1.5">Prev Quest</span>
+              </button>
+
+              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-lg surface-3 border border-[var(--color-accent-soft)] bg-[var(--color-accent-04)] text-center">
+                <div className={`size-2 rounded-full ${isActiveQuest ? 'bg-[var(--color-accent-3)]' : isQuestCompleted ? 'bg-[var(--color-success)]' : 'bg-[var(--color-rule)]'}`} />
+                <span className="mono text-[8px] uppercase tracking-[0.1em] text-[var(--color-accent)] mt-2">
+                  {isActiveQuest ? 'Active' : isQuestCompleted ? 'Done' : 'Locked'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={activeIndex === activeSection.quests.length - 1}
+                className="flex flex-col items-center justify-center py-2 px-1 rounded-lg surface-3 border border-[var(--color-rule)] text-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--color-paper-4)] transition-all cursor-pointer"
+              >
+                <ArrowRight size={13} className="text-[var(--color-ink-2)]" />
+                <span className="mono text-[8px] uppercase tracking-[0.1em] text-[var(--color-ink-3)] mt-1.5">Next Quest</span>
+              </button>
+            </div>
+          </div>
+
+          {/* AI MENTOR PANEL */}
+          <div className="surface-2 gold-edge rounded-2xl p-6 flex flex-col gap-5">
+            <div className="flex items-center gap-3">
+              <div className="grid size-9 place-items-center rounded-lg gold-fill">
+                <MessageSquareText size={16} strokeWidth={1.6} />
+              </div>
+              <div>
+                <h4 className="display text-sm font-medium text-[var(--color-ink)]">AI Mentor</h4>
+                <div className="mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-accent-2)] mt-0.5">INTELLIGENT GUIDE</div>
+              </div>
+            </div>
+
+            <div className="surface-3 rounded-xl p-4 border border-[var(--color-rule)] min-h-[160px] flex flex-col relative overflow-hidden">
+              <AnimatePresence mode="wait">
+                {mentorState === 'idle' && (
+                  <motion.div
+                    key="idle"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex-1 flex flex-col items-center justify-center text-center p-4"
+                  >
+                    <HelpCircle size={32} className="text-[var(--color-rule)] stroke-[1.2] mb-3" />
+                    <p className="text-xs text-[var(--color-ink-3)] leading-relaxed">
+                      Need help? Ask for explanations, hint pointers, or code reviews relating to this quest's objectives.
+                    </p>
+                  </motion.div>
+                )}
+
+                {mentorState === 'typing' && (
+                  <motion.div
+                    key="typing"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex-1 flex flex-col items-center justify-center"
+                  >
+                    <div className="flex gap-1.5 items-center">
+                      <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
+                    <span className="mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-ink-3)] mt-3">Analyzing Quest Context...</span>
+                  </motion.div>
+                )}
+
+                {mentorState === 'active' && (
+                  <motion.div
+                    key="active"
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="flex-1 flex flex-col justify-between"
+                  >
+                    <p className="text-xs text-[var(--color-ink-2)] leading-relaxed italic pr-1">
+                      "{getMentorContent()}"
+                    </p>
+                    <div className="border-t border-[var(--color-rule-2)] pt-3 mt-3 flex items-center justify-between">
+                      <span className="mono text-[9px] uppercase tracking-[0.2em] text-[var(--color-accent)] font-medium">Verified Guide</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMentorState('idle')
+                          setMentorAction(null)
+                        }}
+                        className="text-[10px] mono text-[var(--color-ink-3)] hover:text-[var(--color-ink)] cursor-pointer"
+                      >
+                        Reset Guide
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => triggerMentorAction('explain')}
+                disabled={mentorState === 'typing'}
+                className="btn btn-ghost h-10 w-full rounded-xl text-xs flex justify-between px-4 hover:border-[var(--color-accent-soft)] hover:bg-[var(--color-accent-04)] cursor-pointer disabled:opacity-40"
+              >
+                <span>Explain Concept</span>
+                <ChevronRight size={12} className="text-[var(--color-ink-3)]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => triggerMentorAction('hint')}
+                disabled={mentorState === 'typing'}
+                className="btn btn-ghost h-10 w-full rounded-xl text-xs flex justify-between px-4 hover:border-[var(--color-accent-soft)] hover:bg-[var(--color-accent-04)] cursor-pointer disabled:opacity-40"
+              >
+                <span>Give Hint</span>
+                <ChevronRight size={12} className="text-[var(--color-ink-3)]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => triggerMentorAction('review')}
+                disabled={mentorState === 'typing'}
+                className="btn btn-ghost h-10 w-full rounded-xl text-xs flex justify-between px-4 hover:border-[var(--color-accent-soft)] hover:bg-[var(--color-accent-04)] cursor-pointer disabled:opacity-40"
+              >
+                <span>Review Code</span>
+                <ChevronRight size={12} className="text-[var(--color-ink-3)]" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
