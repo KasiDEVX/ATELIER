@@ -1,6 +1,7 @@
 import { UserProgress, QuestSubmission, SubmissionMethod, userProgress as defaultProgress } from '../data/userProgress'
 import { learningPath, getQuestById, Quest } from '../data/learningPath'
 import { storageService } from './storageService'
+import { syncService } from './syncService'
 import { checkAchievementUnlocks, questCategoryMap, UserStats } from '../lib/achievementEngine'
 import { validationService } from './validationService'
 import { ruleBasedValidator } from './validators/ruleBasedValidator'
@@ -58,11 +59,13 @@ export const progressService = {
   },
 
   /**
-   * Saves progress to in-memory state and calls storageService.
+   * Saves progress to in-memory state, localStorage, and queues cloud sync.
    */
   saveProgress(progress: UserProgress): void {
     activeProgress = { ...progress }
     storageService.saveProgress(activeProgress)
+    // Queue background cloud sync (no-op if not authenticated)
+    syncService.queuePush(activeProgress)
   },
 
   /**
@@ -416,6 +419,27 @@ export const progressService = {
    */
   getSubmission(questId: string): QuestSubmission | null {
     return activeProgress.submissions?.[questId] || null
+  },
+
+  /**
+   * Hydrate from cloud: pull latest progress from Supabase, merge with local,
+   * update in-memory state. Returns the hydrated progress.
+   */
+  async hydrateFromCloud(userId: string): Promise<UserProgress> {
+    const hydrated = await syncService.hydrate(userId)
+    activeProgress = { ...hydrated }
+    return activeProgress
+  },
+
+  /**
+   * Enable or disable background sync.
+   */
+  setSyncEnabled(enabled: boolean, userId?: string): void {
+    if (enabled && userId) {
+      syncService.startSync(userId)
+    } else {
+      syncService.stopSync()
+    }
   }
 }
 

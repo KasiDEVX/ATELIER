@@ -1,0 +1,161 @@
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { UserProgress } from '../data/userProgress'
+import { storageService } from './storageService'
+
+/**
+ * SyncService — bridges localStorage ↔ Supabase cloud.
+ *
+ * localStorage remains the primary data source for UI speed.
+ * Supabase acts as the cloud source of truth for cross-device sync.
+ *
+ * Data flow:
+ *   Login → pullFromCloud → compare timestamps → hydrate localStorage
+ *   Save  → localStorage (instant) → pushToCloud (debounced background)
+ */
+
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+let activeSyncUserId: string | null = null
+let lastSyncTime: string | null = null
+
+const DEBOUNCE_MS = 2000
+
+async function pullFromCloud(userId: string): Promise<{ progress: UserProgress; updatedAt: string } | null> {
+  if (!isSupabaseConfigured) return null
+
+  try {
+    const { data, error } = await supabase
+      .from('user_progress')
+      .select('progress, updated_at')
+      .eq('user_id', userId)
+      .single()
+
+    if (error) {
+      // PGRST116 = no rows found — this is expected for new users
+      if (error.code === 'PGRST116') return null
+      console.warn('[SyncService] Pull error:', error.message)
+      return null
+    }
+
+    return {
+      progress: data.progress as UserProgress,
+      updatedAt: data.updated_at as string,
+    }
+  } catch (err) {
+    console.warn('[SyncService] Pull failed (offline?):', err)
+    return null
+  }
+}
+
+async function pushToCloud(userId: string, progress: UserProgress): Promise<boolean> {
+  if (!isSupabaseConfigured) return false
+
+  try {
+    const now = new Date().toISOString()
+    const { error } = await supabase
+      .from('user_progress')
+      .upsert(
+        {
+          user_id: userId,
+          progress: progress,
+          version: storageService.getSchemaVersion(),
+          updated_at: now,
+        },
+        { onConflict: 'user_id' }
+      )
+
+    if (error) {
+      console.warn('[SyncService] Push error:', error.message)
+      return false
+    }
+
+    lastSyncTime = now
+    return true
+  } catch (err) {
+    console.warn('[SyncService] Push failed (offline?):', err)
+    return false
+  }
+}
+
+/**
+ * Hydrate: pull from cloud, compare with local, use the newer version.
+ * Returns the winning UserProgress.
+ */
+async function hydrate(userId: string): Promise<UserProgress> {
+  const localProgress = storageService.loadProgress()
+  const localUpdatedAt = storageService.getUpdatedAt()
+
+  const cloudData = await pullFromCloud(userId)
+
+  // No cloud data — push local to cloud as initial seed
+  if (!cloudData) {
+    if (localProgress) {
+      await pushToCloud(userId, localProgress)
+    }
+    return localProgress || storageService.loadProgress()!
+  }
+
+  // Compare timestamps — last-write-wins
+  const cloudTime = new Date(cloudData.updatedAt).getTime()
+  const localTime = localUpdatedAt ? new Date(localUpdatedAt).getTime() : 0
+
+  if (cloudTime > localTime) {
+    // Cloud is newer — hydrate localStorage
+    storageService.saveProgress(cloudData.progress)
+    lastSyncTime = cloudData.updatedAt
+    return cloudData.progress
+  } else {
+    // Local is newer (offline edits) — push to cloud
+    if (localProgress) {
+      await pushToCloud(userId, localProgress)
+    }
+    return localProgress || cloudData.progress
+  }
+}
+
+/**
+ * Queue a debounced push to cloud after a local save.
+ */
+function queuePush(progress: UserProgress): void {
+  if (!activeSyncUserId) return
+
+  if (debounceTimer) {
+    clearTimeout(debounceTimer)
+  }
+
+  debounceTimer = setTimeout(() => {
+    if (activeSyncUserId) {
+      pushToCloud(activeSyncUserId, progress)
+    }
+  }, DEBOUNCE_MS)
+}
+
+function startSync(userId: string): void {
+  activeSyncUserId = userId
+}
+
+function stopSync(): void {
+  activeSyncUserId = null
+  if (debounceTimer) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+  }
+}
+
+function getLastSyncTime(): string | null {
+  return lastSyncTime
+}
+
+function isSyncing(): boolean {
+  return activeSyncUserId !== null
+}
+
+export const syncService = {
+  pullFromCloud,
+  pushToCloud,
+  hydrate,
+  queuePush,
+  startSync,
+  stopSync,
+  getLastSyncTime,
+  isSyncing,
+}

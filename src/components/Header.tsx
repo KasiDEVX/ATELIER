@@ -1,4 +1,8 @@
-import { Search, Compass, ChevronDown } from 'lucide-react'
+import { useState } from 'react'
+import { Search, Compass, ChevronDown, LogIn, LogOut, Cloud, CloudOff } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import { AuthModal } from './AuthModal'
+import { syncService } from '../services/syncService'
 
 interface BreadcrumbItem {
   label: string
@@ -9,9 +13,14 @@ interface HeaderProps {
   currentPage: string
   setCurrentPage: (page: string) => void
   breadcrumbs: BreadcrumbItem[]
+  syncing?: boolean
 }
 
-export function Header({ currentPage, setCurrentPage, breadcrumbs }: HeaderProps) {
+export function Header({ currentPage, setCurrentPage, breadcrumbs, syncing }: HeaderProps) {
+  const { user, signOut, loading } = useAuth()
+  const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+
   // Map page names to human-readable names for mobile title
   const pageTitles: Record<string, string> = {
     Dashboard: 'Overview',
@@ -22,56 +31,218 @@ export function Header({ currentPage, setCurrentPage, breadcrumbs }: HeaderProps
     Profile: 'Profile Settings',
   }
 
-  return (
-    <header className="glass sticky top-0 z-20 flex h-16 min-w-0 items-center justify-between border-b border-[var(--color-rule)] px-5 lg:px-10">
-      {/* Mobile Title */}
-      <div className="flex min-w-0 items-center gap-3 lg:hidden">
-        <div
-          className="grid size-8 shrink-0 place-items-center rounded-md gold-fill cursor-pointer"
-          onClick={() => setCurrentPage('Dashboard')}
-        >
-          <Compass size={14} strokeWidth={1.6} />
-        </div>
-        <span className="display truncate text-[15px]">{pageTitles[currentPage] || currentPage}</span>
-      </div>
+  // User initials for avatar
+  const initials = user?.email
+    ? user.email.substring(0, 2).toUpperCase()
+    : 'AK'
 
-      {/* Desktop Breadcrumbs */}
-      <div className="hidden min-w-0 items-center gap-2.5 text-sm text-[var(--color-ink-3)] lg:flex">
-        {breadcrumbs.map((crumb, idx) => (
-          <div key={idx} className="flex items-center gap-2.5">
-            {idx > 0 && <span className="text-[var(--color-rule)]">/</span>}
-            {crumb.page ? (
+  const displayName = user?.email
+    ? user.email.split('@')[0]
+    : 'Alex Kim'
+
+  return (
+    <>
+      <header className="glass sticky top-0 z-20 flex h-16 min-w-0 items-center justify-between border-b border-[var(--color-rule)] px-5 lg:px-10">
+        {/* Mobile Title */}
+        <div className="flex min-w-0 items-center gap-3 lg:hidden">
+          <div
+            className="grid size-8 shrink-0 place-items-center rounded-md gold-fill cursor-pointer"
+            onClick={() => setCurrentPage('Dashboard')}
+          >
+            <Compass size={14} strokeWidth={1.6} />
+          </div>
+          <span className="display truncate text-[15px]">{pageTitles[currentPage] || currentPage}</span>
+        </div>
+
+        {/* Desktop Breadcrumbs */}
+        <div className="hidden min-w-0 items-center gap-2.5 text-sm text-[var(--color-ink-3)] lg:flex">
+          {breadcrumbs.map((crumb, idx) => (
+            <div key={idx} className="flex items-center gap-2.5">
+              {idx > 0 && <span className="text-[var(--color-rule)]">/</span>}
+              {crumb.page ? (
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage(crumb.page!)}
+                  className="hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+                >
+                  {crumb.label}
+                </button>
+              ) : (
+                <span className={idx === breadcrumbs.length - 1 ? 'truncate text-[var(--color-ink-2)]' : ''}>
+                  {crumb.label}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Actions */}
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Sync indicator */}
+          {user && (
+            <div
+              className="hidden sm:flex items-center gap-1.5"
+              style={{
+                fontSize: 'var(--text-3xs)',
+                fontFamily: 'var(--font-mono)',
+                color: 'var(--color-ink-3)',
+                letterSpacing: 'var(--track-kicker)',
+                textTransform: 'uppercase',
+              }}
+            >
+              {syncing ? (
+                <>
+                  <Cloud size={12} className="text-[var(--color-accent)]" />
+                  <span>Syncing</span>
+                </>
+              ) : syncService.isSyncing() ? (
+                <>
+                  <Cloud size={12} className="text-[var(--color-success)]" />
+                  <span>Synced</span>
+                </>
+              ) : (
+                <>
+                  <CloudOff size={12} />
+                  <span>Local</span>
+                </>
+              )}
+            </div>
+          )}
+
+          <button type="button" aria-label="Search" className="btn-icon">
+            <Search size={15} strokeWidth={1.6} />
+          </button>
+
+          {!loading && !user ? (
+            /* Not logged in — show Sign In button */
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              className="btn btn-ghost flex items-center gap-2 cursor-pointer"
+              style={{
+                fontSize: 'var(--text-2xs)',
+                fontFamily: 'var(--font-mono)',
+                height: '36px',
+                padding: '0 var(--space-xs)',
+                borderRadius: 'var(--radius-input)',
+              }}
+            >
+              <LogIn size={14} />
+              <span className="hidden sm:inline">Sign In</span>
+            </button>
+          ) : (
+            /* Logged in — show user menu */
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => setCurrentPage(crumb.page!)}
-                className="hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+                onClick={() => setMenuOpen(!menuOpen)}
+                className="row-hover flex items-center gap-2.5 rounded-md border border-[var(--color-rule)] py-1 pl-1 pr-3 text-sm cursor-pointer"
               >
-                {crumb.label}
+                <span className="grid size-7 place-items-center rounded gold-fill mono text-[10px]">{initials}</span>
+                <span className="hidden text-[var(--color-ink-2)] sm:inline">{displayName}</span>
+                <ChevronDown size={13} className="text-[var(--color-ink-3)]" />
               </button>
-            ) : (
-              <span className={idx === breadcrumbs.length - 1 ? 'truncate text-[var(--color-ink-2)]' : ''}>
-                {crumb.label}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
 
-      {/* Actions */}
-      <div className="flex shrink-0 items-center gap-2">
-        <button type="button" aria-label="Search" className="btn-icon">
-          <Search size={15} strokeWidth={1.6} />
-        </button>
-        <button
-          type="button"
-          onClick={() => setCurrentPage('Profile')}
-          className="row-hover flex items-center gap-2.5 rounded-md border border-[var(--color-rule)] py-1 pl-1 pr-3 text-sm cursor-pointer"
-        >
-          <span className="grid size-7 place-items-center rounded gold-fill mono text-[10px]">AK</span>
-          <span className="hidden text-[var(--color-ink-2)] sm:inline">Alex Kim</span>
-          <ChevronDown size={13} className="text-[var(--color-ink-3)]" />
-        </button>
-      </div>
-    </header>
+              {/* Dropdown */}
+              {menuOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-48 z-30"
+                  style={{
+                    background: 'var(--color-paper-2)',
+                    border: 'var(--rule-hair) solid var(--color-rule)',
+                    borderRadius: 'var(--radius-input)',
+                    padding: 'var(--space-3xs)',
+                    boxShadow: '0 8px 24px oklch(0% 0 0 / 0.4)',
+                  }}
+                >
+                  {user && (
+                    <div
+                      style={{
+                        padding: 'var(--space-3xs) var(--space-2xs)',
+                        fontSize: 'var(--text-3xs)',
+                        fontFamily: 'var(--font-mono)',
+                        color: 'var(--color-ink-3)',
+                        borderBottom: 'var(--rule-hair) solid var(--color-rule-2)',
+                        marginBottom: 'var(--space-3xs)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {user.email}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentPage('Profile')
+                      setMenuOpen(false)
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 'var(--space-2xs)',
+                      width: '100%',
+                      padding: 'var(--space-3xs) var(--space-2xs)',
+                      fontSize: 'var(--text-2xs)',
+                      color: 'var(--color-ink-2)',
+                      background: 'none',
+                      border: 'none',
+                      borderRadius: 'var(--radius-input)',
+                      cursor: 'pointer',
+                      transition: 'background var(--dur-short) var(--ease-out)',
+                      textAlign: 'left',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--color-accent-05)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                  >
+                    Profile
+                  </button>
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await signOut()
+                        setMenuOpen(false)
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 'var(--space-2xs)',
+                        width: '100%',
+                        padding: 'var(--space-3xs) var(--space-2xs)',
+                        fontSize: 'var(--text-2xs)',
+                        color: 'var(--color-danger)',
+                        background: 'none',
+                        border: 'none',
+                        borderRadius: 'var(--radius-input)',
+                        cursor: 'pointer',
+                        transition: 'background var(--dur-short) var(--ease-out)',
+                        textAlign: 'left',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'oklch(64% 0.16 25 / 0.06)'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                    >
+                      <LogOut size={13} />
+                      Sign Out
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Close dropdown when clicking outside */}
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-10"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
+      <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+    </>
   )
 }

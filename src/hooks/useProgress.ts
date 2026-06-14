@@ -1,11 +1,34 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { UserProgress } from '../data/userProgress'
 import { progressService } from '../services/progressService'
+import type { User } from '@supabase/supabase-js'
 
-export function useProgress() {
+export function useProgress(authUser?: User | null) {
   const [userProgressState, setUserProgressState] = useState<UserProgress>(() => progressService.getProgress())
   const [questStarted, setQuestStarted] = useState(false)
   const [isCompleting, setIsCompleting] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+
+  // Hydrate from cloud when auth user changes
+  useEffect(() => {
+    if (authUser?.id) {
+      setSyncing(true)
+      progressService.hydrateFromCloud(authUser.id)
+        .then((hydrated) => {
+          setUserProgressState(hydrated)
+          progressService.setSyncEnabled(true, authUser.id)
+        })
+        .catch((err) => {
+          console.warn('[useProgress] Cloud hydration failed:', err)
+        })
+        .finally(() => {
+          setSyncing(false)
+        })
+    } else {
+      // User logged out — stop sync but keep local data
+      progressService.setSyncEnabled(false)
+    }
+  }, [authUser?.id])
 
   // Get the active quest's submission state from persisted progress
   const activeQuestId = userProgressState.activeQuest
@@ -73,6 +96,7 @@ export function useProgress() {
     submitQuest,
     completeActiveQuest,
     resetProgress,
+    syncing,
     focusSeries: [42, 28, 55, 38, 64, 22, 48],
     weeklyTarget: 360,
     focusMinutes: 297,
@@ -80,4 +104,3 @@ export function useProgress() {
   }
 }
 export default useProgress
-

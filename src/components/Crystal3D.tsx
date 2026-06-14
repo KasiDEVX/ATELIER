@@ -66,6 +66,9 @@ export function Crystal3D({ size = 180, interactive = true }: Crystal3DProps) {
     let animationId: number;
     let isDestroyed = false;
 
+    let isDragging = false;
+    const previousPointer = { x: 0, y: 0 };
+
     // Rendering loop
     const render = () => {
       if (isDestroyed) return;
@@ -74,8 +77,12 @@ export function Crystal3D({ size = 180, interactive = true }: Crystal3DProps) {
       ctx.clearRect(0, 0, size, size);
 
       // Dampen velocity towards targets (lerp)
-      if (mouse.current.isHovering && interactive) {
-        // Influence velocity based on mouse offset from center
+      if (isDragging) {
+        // Friction when dragging to stop auto-spin
+        velocity.current.x *= 0.92;
+        velocity.current.y *= 0.92;
+      } else if (mouse.current.isHovering && interactive) {
+        // Influence velocity based on mouse offset from center (gentle gravity)
         const maxOffset = size / 2;
         const targetX = (mouse.current.y - size / 2) / maxOffset * 1.5;
         const targetY = (mouse.current.x - size / 2) / maxOffset * 1.5;
@@ -175,34 +182,77 @@ export function Crystal3D({ size = 180, interactive = true }: Crystal3DProps) {
     // Start rendering loop
     render();
 
-    // Mouse event handlers
-    const handleMouseMove = (e: MouseEvent) => {
+    // Pointer event handlers (mouse/touch responsive)
+    const handlePointerDown = (e: PointerEvent) => {
+      isDragging = true;
+      canvas.setPointerCapture(e.pointerId);
+      previousPointer.x = e.clientX;
+      previousPointer.y = e.clientY;
+      velocity.current.x = 0;
+      velocity.current.y = 0;
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       mouse.current.x = e.clientX - rect.left;
       mouse.current.y = e.clientY - rect.top;
+
+      if (isDragging) {
+        const dx = e.clientX - previousPointer.x;
+        const dy = e.clientY - previousPointer.y;
+
+        // Dragging X rotates around Y-axis, dragging Y rotates around X-axis
+        rotation.current.y += dx * 0.008;
+        rotation.current.x += dy * 0.008;
+
+        // Store dragging velocity for momentum physics on release
+        velocity.current.y = dx * 0.4;
+        velocity.current.x = dy * 0.4;
+
+        previousPointer.x = e.clientX;
+        previousPointer.y = e.clientY;
+      }
     };
 
-    const handleMouseEnter = () => {
+    const handlePointerUp = (e: PointerEvent) => {
+      if (isDragging) {
+        isDragging = false;
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    };
+
+    const handlePointerEnter = () => {
       mouse.current.isHovering = true;
     };
 
-    const handleMouseLeave = () => {
+    const handlePointerLeave = (e: PointerEvent) => {
       mouse.current.isHovering = false;
+      if (isDragging) {
+        isDragging = false;
+        canvas.releasePointerCapture(e.pointerId);
+      }
     };
 
     if (interactive) {
-      canvas.addEventListener('mousemove', handleMouseMove);
-      canvas.addEventListener('mouseenter', handleMouseEnter);
-      canvas.addEventListener('mouseleave', handleMouseLeave);
+      canvas.addEventListener('pointerdown', handlePointerDown);
+      canvas.addEventListener('pointermove', handlePointerMove);
+      canvas.addEventListener('pointerup', handlePointerUp);
+      canvas.addEventListener('pointercancel', handlePointerUp);
+      canvas.addEventListener('pointerenter', handlePointerEnter);
+      canvas.addEventListener('pointerleave', handlePointerLeave);
+      canvas.style.cursor = 'grab';
     }
 
     return () => {
       isDestroyed = true;
       cancelAnimationFrame(animationId);
       if (interactive) {
-        canvas.removeEventListener('mousemove', handleMouseMove);
-        canvas.removeEventListener('mouseenter', handleMouseEnter);
-        canvas.removeEventListener('mouseleave', handleMouseLeave);
+        canvas.removeEventListener('pointerdown', handlePointerDown);
+        canvas.removeEventListener('pointermove', handlePointerMove);
+        canvas.removeEventListener('pointerup', handlePointerUp);
+        canvas.removeEventListener('pointercancel', handlePointerUp);
+        canvas.removeEventListener('pointerenter', handlePointerEnter);
+        canvas.removeEventListener('pointerleave', handlePointerLeave);
       }
     };
   }, [size, interactive]);

@@ -156,6 +156,24 @@ export const storageService = {
   },
 
   /**
+   * Returns the updatedAt timestamp from the stored envelope, for sync comparison.
+   */
+  getUpdatedAt(): string | null {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return null;
+    }
+
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (!stored) return null;
+      const parsed = JSON.parse(stored);
+      return typeof parsed?.updatedAt === 'string' ? parsed.updatedAt : null;
+    } catch {
+      return null;
+    }
+  },
+
+  /**
    * Clears all progress data from storage.
    */
   clearProgress(): void {
