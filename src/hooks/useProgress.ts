@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { UserProgress } from '../data/userProgress'
+import { progressService } from '../services/progressService'
+
+export function useProgress() {
+  const [userProgressState, setUserProgressState] = useState<UserProgress>(() => progressService.getProgress())
+  const [questStarted, setQuestStarted] = useState(false)
+  const [isCompleting, setIsCompleting] = useState(false)
+
+  // Get the active quest's submission state from persisted progress
+  const activeQuestId = userProgressState.activeQuest
+  const activeSubmission = userProgressState.submissions?.[activeQuestId] || null
+  const questSubmitted = activeSubmission?.status === 'submitted' || activeSubmission?.status === 'completed'
+  const questCompleted = activeSubmission?.status === 'completed'
+
+  /**
+   * Unified submission: accepts code, GitHub URL, or both.
+   * Validation runs on whichever source is provided (code preferred if both).
+   */
+  const submitQuest = async (input: {
+    sourceCode?: string;
+    sourceLanguage?: string;
+    githubUrl?: string;
+  }) => {
+    if (!activeQuestId) return
+    const updated = await progressService.submitQuest(activeQuestId, input)
+    setUserProgressState(updated)
+  }
+
+  /**
+   * Step 2: Complete a submitted quest — grants XP, achievements, unlocks next quest.
+   */
+  const completeActiveQuest = () => {
+    if (!activeQuestId || isCompleting) return
+    setIsCompleting(true)
+
+    const updated = progressService.completeSubmittedQuest(activeQuestId)
+    setUserProgressState(updated)
+    setQuestStarted(false)
+
+    // Reset completing flag after transition animation
+    setTimeout(() => {
+      setIsCompleting(false)
+    }, 1500)
+  }
+
+  const resetProgress = () => {
+    const reset = progressService.resetProgress()
+    setUserProgressState(reset)
+    setQuestStarted(false)
+    setIsCompleting(false)
+  }
+
+  const level = userProgressState.level
+  const xp = userProgressState.xp
+
+  // Calculate level progression percentage dynamically using calculateLevel from service
+  const currentLevelMinXp = (level - 1) * 250
+  const xpProgressPercent = Math.min(100, Math.max(0, ((xp - currentLevelMinXp) / 250) * 100))
+
+  return {
+    userProgress: userProgressState,
+    level,
+    xp,
+    streak: 12,
+    xpProgressPercent,
+    questStarted,
+    setQuestStarted,
+    questSubmitted,
+    questCompleted,
+    isCompleting,
+    activeSubmission,
+    submitQuest,
+    completeActiveQuest,
+    resetProgress,
+    focusSeries: [42, 28, 55, 38, 64, 22, 48],
+    weeklyTarget: 360,
+    focusMinutes: 297,
+    questsCleared: userProgressState.stats.questsCompleted + userProgressState.stats.bossesCompleted,
+  }
+}
+export default useProgress
+

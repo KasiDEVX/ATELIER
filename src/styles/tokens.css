@@ -1,0 +1,108 @@
+/* Hallmark · tokens · genre: atmospheric · design-system: custom
+ * paper oklch(8% 0.005 60) · accent oklch(78% 0.12 82)
+ * axes: paper-band=dark · display-style=roman-serif · accent-hue=warm
+ */
+:root {
+  /* paper — deep jet with a hint of warm so gold can sit on it without vibrating */
+  --color-paper:    oklch(8% 0.005 60);
+  --color-paper-2:  oklch(12% 0.008 60);
+  --color-paper-3:  oklch(16% 0.010 60);
+  --color-paper-4:  oklch(22% 0.012 60);
+
+  /* ink — warm off-white so it reads as ivory, not blue */
+  --color-ink:      oklch(94% 0.012 80);
+  --color-ink-2:    oklch(74% 0.014 75);
+  --color-ink-3:    oklch(52% 0.012 70);
+
+  /* rule — hairline champagne, never white */
+  --color-rule:     oklch(36% 0.022 75);
+  --color-rule-2:   oklch(26% 0.018 72);
+
+  /* accent — gold family: champagne + antique + gilt + honey */
+  --color-accent:        oklch(78% 0.12 82);   /* champagne, primary */
+  --color-accent-2:      oklch(58% 0.13 75);   /* antique gold, depth */
+  --color-accent-3:      oklch(88% 0.08 88);   /* gilt, highlights */
+  --color-accent-soft:   oklch(36% 0.06 78);   /* gold-shadow for fills */
+  --color-accent-ink:    oklch(14% 0.02 70);   /* dark on gold */
+
+  /* status — kept tonal, no neon */
+  --color-success: oklch(68% 0.10 150);
+  --color-warn:    oklch(72% 0.13 70);
+  --color-danger:  oklch(64% 0.16 25);
+
+  --color-focus: oklch(82% 0.14 85);
+  --color-transparent: oklch(0% 0 0 / 0);
+  --color-mask: oklch(0% 0 0);
+  --color-glass: oklch(11% 0.006 60 / 0.82);
+  --color-accent-04: oklch(78% 0.12 82 / 0.04);
+  --color-accent-05: oklch(78% 0.12 82 / 0.05);
+  --color-accent-06: oklch(78% 0.12 82 / 0.06);
+  --color-accent-07: oklch(78% 0.12 82 / 0.07);
+  --color-accent-08: oklch(78% 0.12 82 / 0.08);
+  --color-accent-10: oklch(78% 0.12 82 / 0.10);
+  --color-accent-12: oklch(78% 0.12 82 / 0.12);
+  --color-accent-15: oklch(78% 0.12 82 / 0.15);
+  --color-accent-25: oklch(78% 0.12 82 / 0.25);
+  --color-accent-35: oklch(78% 0.12 82 / 0.35);
+  --color-accent-40: oklch(78% 0.12 82 / 0.40);
+  --color-accent-55: oklch(78% 0.12 82 / 0.55);
+  --color-accent-deep-45: oklch(58% 0.13 75 / 0.45);
+  --color-accent-deep-60: oklch(58% 0.13 75 / 0.60);
+  --color-accent-deep-70: oklch(58% 0.13 75 / 0.70);
+  --color-success-08: oklch(68% 0.10 150 / 0.08);
+  --color-success-40: oklch(68% 0.10 150 / 0.40);
+
+  /* fonts */
+  --font-display: "Fraunces", "Geist", "Inter", serif;
+  --font-body:    "Geist", "Inter", "SF Pro Text", sans-serif;
+  --font-mono:    "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  /* type scale — clamp( min, preferred, max ) for display, fixed for body */
+  --text-3xs:  0.6875rem;   /* 11 — kicker */
+  --text-2xs:  0.75rem;     /* 12 — meta */
+  --text-xs:   0.8125rem;   /* 13 */
+  --text-sm:   0.875rem;    /* 14 */
+  --text-md:   0.9375rem;   /* 15 */
+  --text-base: 1rem;        /* 16 */
+  --text-lg:   1.125rem;    /* 18 */
+  --text-xl:   1.375rem;    /* 22 */
+  --text-2xl:  1.75rem;     /* 28 */
+  --text-3xl:  2.25rem;     /* 36 */
+  --text-display:    clamp(2.5rem, 4.5vw, 3.75rem);   /* 40–60 */
+  --text-display-s:  clamp(1.75rem, 2.6vw, 2.25rem);  /* 28–36 */
+  --text-stat:       clamp(2.75rem, 5vw, 4.25rem);   /* 44–68 — counters */
+
+  /* tracking */
+  --track-display:  -0.035em;
+  --track-body:     -0.011em;
+  --track-kicker:   0.18em;
+
+  /* spacing — 4 pt */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs:  0.75rem;
+  --space-sm:  1rem;
+  --space-md:  1.5rem;
+  --space-lg:  2rem;
+  --space-xl:  3rem;
+  --space-2xl: 4.5rem;
+  --space-3xl: 7rem;
+
+  /* radii */
+  --radius-input: 6px;
+  --radius-card:  14px;
+  --radius-pill:  999px;
+
+  /* rules */
+  --rule-hair:    1px;
+  --rule-thread:  0.5px;
+
+  /* motion */
+  --ease-out:      cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in:       cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out:   cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-short:     180ms;
+  --dur-med:       360ms;
+  --dur-long:      720ms;
+  --dur-cinematic: 1200ms;
+}

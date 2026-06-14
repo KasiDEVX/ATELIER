@@ -1,0 +1,112 @@
+import { motion } from 'framer-motion'
+import {
+  Compass, LayoutGrid, BookOpen, Award, MessageSquareText, Settings, Beaker
+} from 'lucide-react'
+
+const navItems = [
+  { label: 'Overview', page: 'Dashboard', icon: LayoutGrid },
+  { label: 'Questlines', page: 'Questline', icon: BookOpen },
+  { label: 'Achievements', page: 'Achievements', icon: Award },
+  { label: 'Mentor', page: 'Mentor', icon: MessageSquareText },
+]
+
+interface SidebarProps {
+  currentPage: string
+  setCurrentPage: (page: string) => void
+}
+
+export function Sidebar({ currentPage, setCurrentPage }: SidebarProps) {
+  return (
+    <aside className="glass sticky top-0 h-screen hidden w-[300px] shrink-0 lg:flex flex-col p-6 self-start z-20">
+      <div className="flex items-center gap-3 px-1 py-1 cursor-pointer" onClick={() => setCurrentPage('Dashboard')}>
+        <div className="grid size-9 place-items-center rounded-md gold-fill">
+          <Compass size={16} strokeWidth={1.6} />
+        </div>
+        <div>
+          <div className="display text-[15px] leading-none">Atelier</div>
+          <div className="mono mt-1 text-[10px] uppercase tracking-[0.22em] text-[var(--color-ink-3)]">Mastery System</div>
+        </div>
+      </div>
+
+      <div className="mt-10 px-1">
+        <div className="kicker mb-4">Chapters</div>
+      </div>
+      <nav className="space-y-1" aria-label="Primary">
+        {navItems.map(({ label, page, icon: Icon }) => {
+          const isActive = currentPage === page || (page === 'Questline' && currentPage === 'QuestDetail')
+          return (
+            <button
+              type="button"
+              key={label}
+              onClick={() => setCurrentPage(page)}
+              aria-current={isActive ? 'page' : undefined}
+              data-active={isActive}
+              className={`relative group flex w-full items-center justify-between rounded-md px-3 py-2.5 text-sm transition-colors duration-200 cursor-pointer ${
+                isActive ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-2)] hover:text-[var(--color-ink)]'
+              }`}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="sidebar-active-pill"
+                  className="absolute inset-0 bg-[var(--color-accent-07)] rounded-md z-0"
+                  transition={{
+                    type: 'spring',
+                    stiffness: 380,
+                    damping: 30
+                  }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-3">
+                <Icon size={16} strokeWidth={1.6} />
+                <span>{label}</span>
+              </span>
+              {isActive && <span className="relative z-10 state-dot state-active" />}
+            </button>
+          )
+        })}
+      </nav>
+
+      <div className="mt-auto space-y-4">
+        <div className="surface-2 gold-edge mb-1 rounded-lg p-4">
+          <div className="flex items-center justify-between">
+            <div className="kicker">This Week</div>
+            <div className="mono text-xs text-[var(--color-ink-2)]">4h 20m</div>
+          </div>
+          <div className="progress-track mt-3 h-1">
+            <motion.div
+              className="progress-fill h-full"
+              initial={{ width: 0 }}
+              animate={{ width: '68%' }}
+              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            />
+          </div>
+          <div className="mt-3 text-[11px] leading-5 text-[var(--color-ink-3)]">
+            1h 40m until your weekly target.
+          </div>
+        </div>
+
+        {/* Developer Tools section */}
+        <div className="pt-3 border-t border-[var(--color-rule-2)] space-y-1">
+          <div className="mono text-[9px] uppercase tracking-[0.15em] text-[var(--color-ink-3)] px-3 mb-1">Developer Tools</div>
+          <button
+            type="button"
+            onClick={() => setCurrentPage('Sandbox')}
+            className={`row-hover flex w-full items-center gap-3 rounded-md px-3 py-2 text-xs transition-colors cursor-pointer ${
+              currentPage === 'Sandbox' ? 'text-[var(--color-accent)] font-medium' : 'text-[var(--color-ink-3)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            <Beaker size={14} strokeWidth={1.6} /> Validation Sandbox
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCurrentPage('Profile')}
+          className="row-hover flex w-full items-center gap-3 rounded-md px-3 py-2 text-xs text-[var(--color-ink-3)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+        >
+          <Settings size={14} strokeWidth={1.6} /> Settings
+        </button>
+      </div>
+    </aside>
+  )
+}

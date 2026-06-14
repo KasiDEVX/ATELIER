@@ -1,0 +1,164 @@
+import { useState, useEffect } from 'react'
+import { MainLayout } from './layouts/MainLayout'
+import { Dashboard } from './pages/Dashboard'
+import { Questline } from './pages/Questline'
+import { QuestDetail } from './pages/QuestDetail'
+import { Profile } from './pages/Profile'
+import { Leaderboard } from './pages/Leaderboard'
+import { Mentor } from './pages/Mentor'
+import { Achievements } from './pages/Achievements'
+import { useProgress } from './hooks/useProgress'
+import { getQuestById, learningPath } from './data/learningPath'
+import { LevelUpModal } from './components/LevelUpModal'
+import { ValidationSandbox } from './pages/ValidationSandbox'
+
+export default function App() {
+  const progress = useProgress()
+  const [currentPage, setCurrentPage] = useState('Dashboard')
+  const [selectedQuestId, setSelectedQuestId] = useState(progress.userProgress.activeQuest)
+  
+  const [prevLevel, setPrevLevel] = useState<number | null>(null)
+  const [showLevelUp, setShowLevelUp] = useState(false)
+
+  // Initialize prevLevel on mount
+  useEffect(() => {
+    if (prevLevel === null && progress.level > 0) {
+      setPrevLevel(progress.level)
+    }
+  }, [progress.level, prevLevel])
+
+  // Detect level up ascension
+  useEffect(() => {
+    if (prevLevel !== null && progress.level > prevLevel) {
+      setShowLevelUp(true)
+      setPrevLevel(progress.level)
+    }
+  }, [progress.level, prevLevel])
+
+  // Sync selectedQuestId with the newly active quest when a quest is submitted
+  useEffect(() => {
+    if (progress.userProgress.activeQuest) {
+      setSelectedQuestId(progress.userProgress.activeQuest)
+    }
+  }, [progress.userProgress.activeQuest])
+
+  // Dynamic breadcrumbs based on the current page route
+  const getBreadcrumbs = () => {
+    switch (currentPage) {
+      case 'Dashboard':
+        return [{ label: 'Overview' }]
+      case 'Questline':
+        return [
+          { label: 'Overview', page: 'Dashboard' },
+          { label: 'Questlines' }
+        ]
+      case 'QuestDetail': {
+        const quest = getQuestById(selectedQuestId) || { title: 'Quest' }
+        const section = learningPath.find(s => s.quests.some(q => q.id === selectedQuestId))
+        const categoryName = section ? `${section.category} Foundations` : 'Questline'
+        return [
+          { label: 'Overview', page: 'Dashboard' },
+          { label: categoryName, page: 'Questline' },
+          { label: quest.title }
+        ]
+      }
+      case 'Achievements':
+        return [
+          { label: 'Overview', page: 'Dashboard' },
+          { label: 'Achievements' }
+        ]
+      case 'Mentor':
+        return [
+          { label: 'Overview', page: 'Dashboard' },
+          { label: 'AI Mentor' }
+        ]
+      case 'Profile':
+        return [
+          { label: 'Overview', page: 'Dashboard' },
+          { label: 'Profile Settings' }
+        ]
+      case 'Sandbox':
+        return [
+          { label: 'Overview', page: 'Dashboard' },
+          { label: 'Validation Sandbox' }
+        ]
+      default:
+        return [{ label: 'Overview' }]
+    }
+  }
+
+  const renderCurrentPage = () => {
+    switch (currentPage) {
+      case 'Questline':
+        return (
+          <Questline
+            userProgress={progress.userProgress}
+            setCurrentPage={setCurrentPage}
+            setSelectedQuestId={setSelectedQuestId}
+          />
+        )
+      case 'QuestDetail':
+        return (
+          <QuestDetail
+            userProgress={progress.userProgress}
+            selectedQuestId={selectedQuestId}
+            setSelectedQuestId={setSelectedQuestId}
+            questStarted={progress.questStarted}
+            setQuestStarted={progress.setQuestStarted}
+            questSubmitted={progress.questSubmitted}
+            questCompleted={progress.questCompleted}
+            isCompleting={progress.isCompleting}
+            activeSubmission={progress.activeSubmission}
+            submitQuest={progress.submitQuest}
+            completeActiveQuest={progress.completeActiveQuest}
+            setCurrentPage={setCurrentPage}
+          />
+        )
+      case 'Achievements':
+        return <Achievements userProgress={progress.userProgress} />
+      case 'Mentor':
+        return <Mentor />
+      case 'Profile':
+        return <Profile />
+      case 'Leaderboard':
+        return <Leaderboard />
+      case 'Sandbox':
+        return <ValidationSandbox />
+      case 'Dashboard':
+      default:
+        return (
+          <Dashboard
+            userProgress={progress.userProgress}
+            xp={progress.xp}
+            level={progress.level}
+            streak={progress.streak}
+            focusMinutes={progress.focusMinutes}
+            questsCleared={progress.questsCleared}
+            questStarted={progress.questStarted}
+            setQuestStarted={progress.setQuestStarted}
+            focusSeries={progress.focusSeries}
+            weeklyTarget={progress.weeklyTarget}
+            xpProgressPercent={progress.xpProgressPercent}
+            setCurrentPage={setCurrentPage}
+            setSelectedQuestId={setSelectedQuestId}
+          />
+        )
+    }
+  }
+
+  return (
+    <MainLayout
+      currentPage={currentPage}
+      setCurrentPage={setCurrentPage}
+      breadcrumbs={getBreadcrumbs()}
+    >
+      {renderCurrentPage()}
+
+      <LevelUpModal
+        isOpen={showLevelUp}
+        level={progress.level}
+        onClose={() => setShowLevelUp(false)}
+      />
+    </MainLayout>
+  )
+}
