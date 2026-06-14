@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { MainLayout } from './layouts/MainLayout'
 import { Dashboard } from './pages/Dashboard'
 import { Questline } from './pages/Questline'
@@ -12,8 +13,9 @@ import { getQuestById, learningPath } from './data/learningPath'
 import { LevelUpModal } from './components/LevelUpModal'
 import { ValidationSandbox } from './pages/ValidationSandbox'
 
-export default function App() {
-  const progress = useProgress()
+function AppContent() {
+  const { user } = useAuth()
+  const progress = useProgress(user)
   const [currentPage, setCurrentPage] = useState('Dashboard')
   const [selectedQuestId, setSelectedQuestId] = useState(progress.userProgress.activeQuest)
   
@@ -151,6 +153,7 @@ export default function App() {
       currentPage={currentPage}
       setCurrentPage={setCurrentPage}
       breadcrumbs={getBreadcrumbs()}
+      syncing={progress.syncing}
     >
       {renderCurrentPage()}
 
@@ -160,5 +163,13 @@ export default function App() {
         onClose={() => setShowLevelUp(false)}
       />
     </MainLayout>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   )
 }

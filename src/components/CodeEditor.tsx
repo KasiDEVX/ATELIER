@@ -144,6 +144,10 @@ export function CodeEditor({ value, onChange, placeholder = '', language = 'html
       '`': '`'
     };
 
+    if (language === 'html') {
+      pairs['<'] = '>';
+    }
+
     if (pairs[e.key] !== undefined) {
       e.preventDefault();
       const closing = pairs[e.key];
@@ -160,7 +164,12 @@ export function CodeEditor({ value, onChange, placeholder = '', language = 'html
     }
 
     // 3. Skip over-typing closing brackets/quotes
-    if ([')', ']', '}', '"', "'", '`'].includes(e.key)) {
+    const skipChars = [')', ']', '}', '"', "'", '`'];
+    if (language === 'html') {
+      skipChars.push('>');
+    }
+
+    if (skipChars.includes(e.key)) {
       if (val[start] === e.key) {
         e.preventDefault();
         setTimeout(() => {
@@ -179,6 +188,7 @@ export function CodeEditor({ value, onChange, placeholder = '', language = 'html
         const isPair = (prev === '(' && next === ')') ||
                       (prev === '[' && next === ']') ||
                       (prev === '{' && next === '}') ||
+                      (prev === '<' && next === '>' && language === 'html') ||
                       (prev === '"' && next === '"') ||
                       (prev === "'" && next === "'") ||
                       (prev === '`' && next === '`');

@@ -11,6 +11,7 @@ interface MainLayoutProps {
   currentPage: string
   setCurrentPage: (page: string) => void
   breadcrumbs: BreadcrumbItem[]
+  syncing?: boolean
   children: React.ReactNode
 }
 
@@ -21,7 +22,7 @@ const mobileNavItems = [
   { label: 'Mentor', page: 'Mentor', icon: MessageSquareText },
 ]
 
-export function MainLayout({ currentPage, setCurrentPage, breadcrumbs, children }: MainLayoutProps) {
+export function MainLayout({ currentPage, setCurrentPage, breadcrumbs, syncing, children }: MainLayoutProps) {
   return (
     <div className="grain min-h-screen text-[var(--color-ink)] lg:flex">
       {/* Background visual effects */}
@@ -33,7 +34,7 @@ export function MainLayout({ currentPage, setCurrentPage, breadcrumbs, children 
       {/* Main Layout Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Header */}
-        <Header currentPage={currentPage} setCurrentPage={setCurrentPage} breadcrumbs={breadcrumbs} />
+        <Header currentPage={currentPage} setCurrentPage={setCurrentPage} breadcrumbs={breadcrumbs} syncing={syncing} />
 
         {/* Main Content Area */}
         <main className="relative z-10 flex-1 px-5 pb-28 pt-8 lg:px-10 lg:pt-10">
