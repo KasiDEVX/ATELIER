@@ -241,8 +241,6 @@ export function Header({ currentPage, setCurrentPage, breadcrumbs, syncing }: He
           onClick={() => setMenuOpen(false)}
         />
       )}
-
-      <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </>
   )
 }

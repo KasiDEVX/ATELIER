@@ -12,9 +12,10 @@ import { useProgress } from './hooks/useProgress'
 import { getQuestById, learningPath } from './data/learningPath'
 import { LevelUpModal } from './components/LevelUpModal'
 import { ValidationSandbox } from './pages/ValidationSandbox'
+import { LandingPage } from './pages/LandingPage'
 
 function AppContent() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const progress = useProgress(user)
   const [currentPage, setCurrentPage] = useState('Dashboard')
   const [selectedQuestId, setSelectedQuestId] = useState(progress.userProgress.activeQuest)
@@ -146,6 +147,14 @@ function AppContent() {
           />
         )
     }
+  }
+
+  if (loading) {
+    return <div className="min-h-screen bg-[var(--color-paper)] flex items-center justify-center text-[var(--color-ink-3)] mono text-sm uppercase tracking-widest">Loading...</div>
+  }
+
+  if (!user) {
+    return <LandingPage />
   }
 
   return (
