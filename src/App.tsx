@@ -137,6 +137,7 @@ function AppContent() {
             submitQuest={progress.submitQuest}
             completeActiveQuest={progress.completeActiveQuest}
             setCurrentPage={setCurrentPage}
+            updateProfile={progress.updateProfile}
           />
         )
       case 'Achievements':

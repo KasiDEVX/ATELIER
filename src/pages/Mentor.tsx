@@ -55,8 +55,6 @@ export function Mentor({ userProgress, updateProfile }: MentorProps) {
       }
 
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-
       const activeQuest = getQuestById(userProgress.activeQuest);
       let contextStr = "You are a specialized AI Mentor for the Atelier learning platform focusing on modern web standards, semantic HTML, and accessibility.\n";
       
@@ -66,7 +64,7 @@ export function Mentor({ userProgress, updateProfile }: MentorProps) {
         
         const activeSub = userProgress.submissions[activeQuest.id];
         if (activeSub && activeSub.validationResult && activeSub.validationResult.overallVerdict !== 'pass') {
-          const failedObjectives = activeSub.validationResult.objectiveResults.filter(o => o.verdict === 'fail' || o.passed === false);
+          const failedObjectives = activeSub.validationResult.objectiveResults?.filter(o => o.verdict === 'fail' || o.passed === false) || [];
           if (failedObjectives.length > 0) {
             contextStr += `Failed Objectives:\n${failedObjectives.map(o => {
               const ruleFeedback = o.failedRules && o.failedRules.length > 0 
@@ -80,20 +78,21 @@ export function Mentor({ userProgress, updateProfile }: MentorProps) {
 
       contextStr += "Keep your answers concise, encouraging, and focused on guiding the user to the answer rather than just giving code.\n";
 
-      const history = messages.map(m => ({
-        role: m.sender === 'user' ? 'user' : 'model',
-        parts: [{ text: m.text }]
-      }));
+      const model = genAI.getGenerativeModel({ 
+        model: "gemini-2.5-flash",
+        systemInstruction: contextStr
+      });
 
-      // Inject system instructions as the first message
-      history.unshift({
-        role: 'user',
-        parts: [{ text: contextStr }]
-      });
-      history.unshift({
-        role: 'model',
-        parts: [{ text: 'Understood. I will act as the Atelier Mentor.' }]
-      });
+      // Gemini requires the first history item to be 'user'. 
+      // Our state 'messages' currently holds history prior to this send.
+      // We drop the hardcoded initial mentor greeting (id: '1') to ensure 
+      // we don't start with a 'model' role.
+      const history = messages
+        .filter(m => m.id !== '1')
+        .map(m => ({
+          role: m.sender === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        }));
 
       const chat = model.startChat({ history });
       const result = await chat.sendMessage(userText);

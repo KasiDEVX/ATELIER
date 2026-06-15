@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
+import { GoogleGenerativeAI } from '@google/generative-ai'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import {
   ShieldCheck, ArrowLeft, ArrowRight, BookOpen, FileText, Code,
@@ -29,6 +30,7 @@ interface QuestDetailProps {
   }) => void
   completeActiveQuest: () => void
   setCurrentPage: (page: string) => void
+  updateProfile: (updates: Partial<UserProgress>) => void
 }
 
 const lift = {
@@ -290,7 +292,8 @@ export function QuestDetail({
   activeSubmission,
   submitQuest,
   completeActiveQuest,
-  setCurrentPage
+  setCurrentPage,
+  updateProfile
 }: QuestDetailProps) {
   const [mentorState, setMentorState] = useState<'idle' | 'typing' | 'active'>('idle')
   const [mentorAction, setMentorAction] = useState<'explain' | 'hint' | 'review' | null>(null)
@@ -302,6 +305,90 @@ export function QuestDetail({
   const [slideDirection, setSlideDirection] = useState<'left' | 'right' | null>(null)
   const [activeResource, setActiveResource] = useState<string | null>(null)
   const [helpModalObjectiveId, setHelpModalObjectiveId] = useState<string | null>(null)
+  
+  // Quick AI Mentor State (for Help Modal)
+  const [quickMentorState, setQuickMentorState] = useState<'idle' | 'typing' | 'answered'>('idle')
+  const [quickMentorInput, setQuickMentorInput] = useState('')
+  const [quickMentorAnswer, setQuickMentorAnswer] = useState('')
+  const [quickMentorError, setQuickMentorError] = useState<string | null>(null)
+
+  // Reset quick mentor when modal closes or changes
+  useEffect(() => {
+    setQuickMentorState('idle')
+    setQuickMentorInput('')
+    setQuickMentorAnswer('')
+    setQuickMentorError(null)
+  }, [helpModalObjectiveId])
+
+  const handleAskQuickMentor = async () => {
+    if (!quickMentorInput.trim() || quickMentorState === 'typing') return;
+    
+    const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+    if (!apiKey) {
+      setQuickMentorError("Missing Gemini API Key in .env.local");
+      return;
+    }
+
+    const creditsUsed = userProgress.stats.mentorQuestionsUsed || 0;
+    const creditsLimit = userProgress.stats.mentorWeeklyLimit || 15;
+    if (creditsUsed >= creditsLimit) {
+      setQuickMentorError("You have used all mentor credits for this week.");
+      return;
+    }
+
+    const obj = currentQuest.objectives.find(o => o.id === helpModalObjectiveId);
+    if (!obj) return;
+
+    setQuickMentorState('typing');
+    setQuickMentorError(null);
+
+    try {
+      const genAI = new GoogleGenerativeAI(apiKey);
+      
+      let contextStr = `You are an AI Mentor for the Atelier learning platform.
+The user is asking a quick question about a specific objective in a quest.
+Current Quest: ${currentQuest.title}
+Objective: ${obj.description}
+`;
+
+      if (obj.hint?.explanation) {
+        contextStr += `Provided Explanation/Hint: ${obj.hint.explanation}\n`;
+      }
+
+      // Check for failed rules on this objective
+      const objRes = activeSubmission?.validationResult?.objectiveResults?.find(r => r.objectiveId === obj.id);
+      if (objRes && objRes.failedRules && objRes.failedRules.length > 0) {
+        contextStr += `Failed Validation Rules for this objective: ${objRes.failedRules.join(', ')}\n`;
+      }
+
+      contextStr += `
+Keep your answer concise and direct. It will be displayed in a small modal. Answer the specific question directly. If they ask about a failed rule, explain what the rule means and give a brief example. Do not use more than 3-4 short paragraphs.`;
+
+      const model = genAI.getGenerativeModel({
+        model: "gemini-2.5-flash",
+        systemInstruction: contextStr
+      });
+
+      const result = await model.generateContent(quickMentorInput);
+      const responseText = result.response.text();
+
+      setQuickMentorAnswer(responseText);
+      setQuickMentorState('answered');
+
+      // Deduct credit
+      updateProfile({
+        stats: {
+          ...userProgress.stats,
+          mentorQuestionsUsed: creditsUsed + 1,
+          lastMentorQuestionDate: new Date().toISOString()
+        }
+      });
+    } catch (err: any) {
+      console.error("Mentor Error:", err);
+      setQuickMentorError("Connection error: " + err.message);
+      setQuickMentorState('idle');
+    }
+  }
 
   // ── Submission state ──
   const [submissionMethod, setSubmissionMethod] = useState<SubmissionMethod>('code')
@@ -1549,6 +1636,82 @@ export function QuestDetail({
                           <p className="text-[14px] text-[var(--color-ink-2)] leading-relaxed bg-amber-500/10 border border-amber-500/20 p-4 rounded-xl">
                             {obj.hint.commonMistake}
                           </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* AI MENTOR SECTION */}
+                    <div className="pt-6 border-t border-[var(--color-rule-2)] mt-8">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="text-sm font-semibold text-[var(--color-ink)] flex items-center gap-2">
+                          <div className="grid size-6 place-items-center rounded-md gold-fill">
+                            <MessageSquareText size={12} strokeWidth={1.6} />
+                          </div>
+                          Ask AI Mentor
+                        </h4>
+                        <span className="mono text-[10px] uppercase tracking-[0.1em] px-2.5 py-1 rounded-md font-bold bg-[var(--color-accent-10)] text-[var(--color-accent)]">
+                          Mentor Credits: {Math.max(0, (userProgress.stats.mentorWeeklyLimit || 15) - (userProgress.stats.mentorQuestionsUsed || 0))} / {userProgress.stats.mentorWeeklyLimit || 15} Remaining
+                        </span>
+                      </div>
+
+                      {quickMentorError && (
+                        <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs">
+                          {quickMentorError}
+                        </div>
+                      )}
+
+                      {quickMentorState === 'answered' ? (
+                        <div className="space-y-4">
+                          <div className="bg-[var(--color-paper-2)] p-4 rounded-xl border border-[var(--color-rule)]">
+                            <div className="mono text-[10px] text-[var(--color-ink-3)] mb-2 uppercase">Your Question:</div>
+                            <div className="text-sm text-[var(--color-ink)]">{quickMentorInput}</div>
+                          </div>
+                          <div className="bg-[var(--color-accent-05)] p-4 rounded-xl border border-[var(--color-accent-20)]">
+                            <div className="mono text-[10px] text-[var(--color-accent)] mb-2 uppercase">Mentor Response:</div>
+                            <div className="text-sm text-[var(--color-ink-2)] whitespace-pre-wrap">{quickMentorAnswer}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuickMentorState('idle');
+                              setQuickMentorInput('');
+                              setQuickMentorAnswer('');
+                            }}
+                            className="btn btn-ghost w-full justify-center h-10 text-xs mt-2"
+                          >
+                            Ask another question
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <textarea
+                            value={quickMentorInput}
+                            onChange={(e) => setQuickMentorInput(e.target.value)}
+                            disabled={quickMentorState === 'typing'}
+                            placeholder="Still stuck? Ask the mentor a specific question about this objective..."
+                            className="w-full bg-[var(--color-paper-2)] border border-[var(--color-rule)] focus:border-[var(--color-accent-soft)] focus:ring-1 focus:ring-[var(--color-accent-soft)] rounded-xl p-4 text-sm text-[var(--color-ink)] min-h-[100px] resize-none transition-colors"
+                          />
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={handleAskQuickMentor}
+                              disabled={!quickMentorInput.trim() || quickMentorState === 'typing'}
+                              className="btn btn-primary h-10 px-6 text-xs flex items-center gap-2"
+                            >
+                              {quickMentorState === 'typing' ? (
+                                <>
+                                  <span className="size-1.5 rounded-full bg-white animate-bounce" style={{ animationDelay: '0ms' }} />
+                                  <span className="size-1.5 rounded-full bg-white animate-bounce" style={{ animationDelay: '150ms' }} />
+                                  <span className="size-1.5 rounded-full bg-white animate-bounce" style={{ animationDelay: '300ms' }} />
+                                  <span>Analyzing...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <span>Ask Mentor</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
