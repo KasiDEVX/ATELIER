@@ -1,6 +1,12 @@
 node_modules/
 dist/
+
 *.tsbuildinfo
+
 .gemini/
 .agents/
 .hallmark/
+
+.env.local
+
+test-results/

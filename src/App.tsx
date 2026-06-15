@@ -28,6 +28,21 @@ function AppContent() {
   const [currentPage, setCurrentPage] = useState('Dashboard')
   const [selectedQuestId, setSelectedQuestId] = useState(progress.userProgress.activeQuest)
   
+  const [performanceMode, setPerformanceMode] = useState<'auto' | 'high-performance'>(() => {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return (window.localStorage.getItem('atelier-performance-mode') as 'auto' | 'high-performance') || 'auto'
+    }
+    return 'auto'
+  })
+
+  const togglePerformanceMode = () => {
+    const nextMode = performanceMode === 'auto' ? 'high-performance' : 'auto'
+    setPerformanceMode(nextMode)
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem('atelier-performance-mode', nextMode)
+    }
+  }
+  
   const [prevLevel, setPrevLevel] = useState<number | null>(null)
   const [showLevelUp, setShowLevelUp] = useState(false)
 
@@ -153,10 +168,11 @@ function AppContent() {
             streak={progress.streak}
             xpProgressPercent={progress.xpProgressPercent}
             updateProfile={progress.updateProfile}
+            performanceMode={performanceMode}
           />
         )
       case 'Leaderboard':
-        return <Leaderboard />
+        return <Leaderboard userProgress={progress.userProgress} performanceMode={performanceMode} onBack={() => setCurrentPage('Dashboard')} />
       case 'Sandbox':
         return <ValidationSandbox />
       case 'DeveloperMode':
@@ -188,6 +204,7 @@ function AppContent() {
             xpProgressPercent={progress.xpProgressPercent}
             setCurrentPage={setCurrentPage}
             setSelectedQuestId={setSelectedQuestId}
+            performanceMode={performanceMode}
           />
         )
     }
@@ -215,6 +232,8 @@ function AppContent() {
       focusMinutes={progress.focusMinutes}
       weeklyTarget={progress.weeklyTarget}
       userDisplayName={progress.userProgress.displayName}
+      performanceMode={performanceMode}
+      togglePerformanceMode={togglePerformanceMode}
     >
       {renderCurrentPage()}
 

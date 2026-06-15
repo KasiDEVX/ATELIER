@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search, Compass, ChevronDown, LogIn, LogOut, Cloud, CloudOff } from 'lucide-react'
+import { Compass, ChevronDown, LogIn, LogOut, Cloud, CloudOff, Zap, ZapOff } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { AuthModal } from './AuthModal'
 import { syncService } from '../services/syncService'
@@ -15,9 +15,19 @@ interface HeaderProps {
   breadcrumbs: BreadcrumbItem[]
   syncing?: boolean
   userDisplayName?: string
+  performanceMode?: 'auto' | 'high-performance'
+  togglePerformanceMode?: () => void
 }
 
-export function Header({ currentPage, setCurrentPage, breadcrumbs, syncing, userDisplayName }: HeaderProps) {
+export function Header({ 
+  currentPage, 
+  setCurrentPage, 
+  breadcrumbs, 
+  syncing, 
+  userDisplayName,
+  performanceMode = 'auto',
+  togglePerformanceMode
+}: HeaderProps) {
   const { user, signOut, loading } = useAuth()
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -108,8 +118,13 @@ export function Header({ currentPage, setCurrentPage, breadcrumbs, syncing, user
             </div>
           )}
 
-          <button type="button" aria-label="Search" className="btn-icon">
-            <Search size={15} strokeWidth={1.6} />
+          <button 
+            type="button" 
+            onClick={togglePerformanceMode}
+            title={performanceMode === 'auto' ? "Switch to High Performance Mode (disable 3D stars)" : "Switch to Default Mode (enable 3D stars)"}
+            className={`btn-icon cursor-pointer ${performanceMode === 'high-performance' ? 'text-[var(--color-accent)] animate-pulse bg-[var(--color-accent-08)]' : 'text-[var(--color-ink-3)]'}`}
+          >
+            {performanceMode === 'high-performance' ? <ZapOff size={15} strokeWidth={1.6} /> : <Zap size={15} strokeWidth={1.6} />}
           </button>
 
           {!loading && !user ? (

@@ -16,6 +16,8 @@ interface MainLayoutProps {
   focusMinutes?: number
   weeklyTarget?: number
   userDisplayName?: string
+  performanceMode?: 'auto' | 'high-performance'
+  togglePerformanceMode?: () => void
   children: React.ReactNode
 }
 
@@ -26,7 +28,19 @@ const mobileNavItems = [
   { label: 'Mentor', page: 'Mentor', icon: MessageSquareText },
 ]
 
-export function MainLayout({ currentPage, setCurrentPage, breadcrumbs, syncing, userIsDev, focusMinutes, weeklyTarget, userDisplayName, children }: MainLayoutProps) {
+export function MainLayout({ 
+  currentPage, 
+  setCurrentPage, 
+  breadcrumbs, 
+  syncing, 
+  userIsDev, 
+  focusMinutes, 
+  weeklyTarget, 
+  userDisplayName, 
+  performanceMode,
+  togglePerformanceMode,
+  children 
+}: MainLayoutProps) {
   return (
     <div className="grain min-h-screen text-[var(--color-ink)] lg:flex">
       {/* Background visual effects */}
@@ -38,7 +52,15 @@ export function MainLayout({ currentPage, setCurrentPage, breadcrumbs, syncing, 
       {/* Main Layout Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Header */}
-        <Header currentPage={currentPage} setCurrentPage={setCurrentPage} breadcrumbs={breadcrumbs} syncing={syncing} userDisplayName={userDisplayName} />
+        <Header 
+          currentPage={currentPage} 
+          setCurrentPage={setCurrentPage} 
+          breadcrumbs={breadcrumbs} 
+          syncing={syncing} 
+          userDisplayName={userDisplayName} 
+          performanceMode={performanceMode}
+          togglePerformanceMode={togglePerformanceMode}
+        />
 
         {/* Main Content Area */}
         <main className="relative z-10 flex-1 px-5 pb-28 pt-8 lg:px-10 lg:pt-10">

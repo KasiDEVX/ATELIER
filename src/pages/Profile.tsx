@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
+import { motion, useScroll, useTransform, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Float, Stars } from '@react-three/drei'
 import * as THREE from 'three'
@@ -116,6 +116,7 @@ interface ProfileProps {
   streak?: number;
   xpProgressPercent?: number;
   updateProfile?: (data: Partial<UserProgress>) => void;
+  performanceMode?: 'auto' | 'high-performance';
 }
 
 export function Profile({ 
@@ -124,8 +125,10 @@ export function Profile({
   level = 1, 
   streak = 0, 
   xpProgressPercent = 0,
-  updateProfile 
+  updateProfile,
+  performanceMode = 'auto'
 }: ProfileProps) {
+  const reduced = useReducedMotion()
   const { scrollY } = useScroll()
   const yParallax = useTransform(scrollY, [0, 500], [0, 150])
   const opacityFade = useTransform(scrollY, [0, 300], [1, 0])
@@ -190,11 +193,13 @@ export function Profile({
         <div className="fixed inset-0 pointer-events-none z-0">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-paper-2),var(--color-paper))] opacity-80" />
           <div className="absolute top-0 left-0 right-0 h-96 bg-gradient-to-b from-[var(--color-accent-05)] to-transparent opacity-50" />
-          <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
-            <Canvas camera={{ position: [0, 0, 50], fov: 60 }}>
-              <Stars radius={100} depth={40} count={2000} speed={0.5} fade />
-            </Canvas>
-          </div>
+          {!reduced && performanceMode !== 'high-performance' && (
+            <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
+              <Canvas camera={{ position: [0, 0, 50], fov: 60 }}>
+                <Stars radius={100} depth={40} count={2000} speed={0.5} fade />
+              </Canvas>
+            </div>
+          )}
           <motion.div style={{ y: yParallax, opacity: opacityFade }} className="absolute -top-32 -right-32 text-[var(--color-accent-05)]">
             <ArchIcon size={600} strokeWidth={0.5} />
           </motion.div>

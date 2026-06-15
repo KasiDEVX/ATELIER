@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { Flame, Trophy, Sparkles, Play, ArrowUpRight, Lock, MoreHorizontal } from 'lucide-react'
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState, useEffect } from 'react'
 
 import { StatCard } from '../components/StatCard'
 import { ProgressRing } from '../components/ProgressRing'
@@ -13,7 +13,9 @@ import { Stars } from '@react-three/drei'
 import { learningPath, getQuestById } from '../data/learningPath'
 import { UserProgress } from '../data/userProgress'
 import { achievements } from '../data/achievements'
-import { leaderboard } from '../data/leaderboard'
+import { supabase } from '../lib/supabase'
+import { LeaderboardEntry } from '../types/leaderboard'
+import { avatars } from '../data/avatars'
 import { progressService } from '../services/progressService'
 
 interface DashboardProps {
@@ -30,6 +32,7 @@ interface DashboardProps {
   xpProgressPercent: number
   setCurrentPage: (page: string) => void
   setSelectedQuestId: (id: string) => void
+  performanceMode?: 'auto' | 'high-performance'
 }
 
 /* ── Focus chart (seven bars, Framer Motion grow from floor) ───── */
@@ -100,7 +103,28 @@ export function Dashboard({
   xpProgressPercent,
   setCurrentPage,
   setSelectedQuestId,
+  performanceMode = 'auto',
 }: DashboardProps) {
+  const [leaderboardTab, setLeaderboardTab] = useState<'weekly' | 'momentum' | 'allTime'>('weekly')
+  const [topLeaderboard, setTopLeaderboard] = useState<LeaderboardEntry[]>([])
+
+  useEffect(() => {
+    async function fetchTop() {
+      let sortCol = 'weekly_xp'
+      if (leaderboardTab === 'momentum') sortCol = 'momentum'
+      if (leaderboardTab === 'allTime') sortCol = 'total_xp'
+
+      const { data } = await supabase
+        .from('leaderboard_view')
+        .select('*')
+        .order(sortCol, { ascending: false })
+        .limit(3)
+      
+      if (data) setTopLeaderboard(data as LeaderboardEntry[])
+    }
+    fetchTop()
+  }, [leaderboardTab])
+
   const reduced = useReducedMotion()
   const today = useMemo(() => {
     const d = new Date()
@@ -148,7 +172,7 @@ export function Dashboard({
   return (
     <motion.div initial="hidden" animate="show" variants={stagger(0.05)} className="relative z-10">
       {/* Ambient drifting background stars with performance safeguard */}
-      {!reduced && (
+      {!reduced && performanceMode !== 'high-performance' && (
         <div className="fixed inset-0 pointer-events-none z-0 opacity-40">
           <Canvas camera={{ position: [0, 0, 50], fov: 60 }}>
             <Stars radius={100} depth={40} count={1200} speed={0.4} fade />
@@ -373,7 +397,7 @@ export function Dashboard({
           </div>
         </div>
 
-        <div className="surface-2 rounded-2xl p-6 sm:p-8">
+        <div className="surface-2 rounded-2xl p-6 sm:p-8 flex flex-col">
           <div className="flex items-start justify-between">
             <div>
               <div className="kicker mb-2">Global rank</div>
@@ -383,22 +407,74 @@ export function Dashboard({
               ↑ 14 places
             </div>
           </div>
-          <div className="mt-7 space-y-1">
-            {leaderboard.map((row) => (
-              <div
-                key={row.name}
-                className={`row-hover flex items-center gap-3 rounded-md px-2 py-2 ${
-                  row.you ? 'leaderboard-you' : ''
-                }`}
+          
+          <div className="mt-6 flex bg-[var(--color-paper-2)] p-1 rounded-lg border border-[var(--color-rule-2)] shadow-inner">
+            <button
+              onClick={() => setLeaderboardTab('weekly')}
+              className={`flex-1 py-1.5 rounded-md text-[10px] font-semibold uppercase tracking-wider transition-all ${
+                leaderboardTab === 'weekly' 
+                  ? 'bg-[var(--color-accent)] text-white shadow-sm' 
+                  : 'text-[var(--color-ink-3)] hover:text-[var(--color-ink)]'
+              }`}
+            >
+              Weekly
+            </button>
+            <button
+              onClick={() => setLeaderboardTab('momentum')}
+              className={`flex-1 py-1.5 rounded-md text-[10px] font-semibold uppercase tracking-wider transition-all ${
+                leaderboardTab === 'momentum' 
+                  ? 'bg-[var(--color-accent)] text-white shadow-sm' 
+                  : 'text-[var(--color-ink-3)] hover:text-[var(--color-ink)]'
+              }`}
+            >
+              Momentum
+            </button>
+            <button
+              onClick={() => setLeaderboardTab('allTime')}
+              className={`flex-1 py-1.5 rounded-md text-[10px] font-semibold uppercase tracking-wider transition-all ${
+                leaderboardTab === 'allTime' 
+                  ? 'bg-[var(--color-accent)] text-white shadow-sm' 
+                  : 'text-[var(--color-ink-3)] hover:text-[var(--color-ink)]'
+              }`}
+            >
+              All Time
+            </button>
+          </div>
+
+          <div className="mt-5 space-y-1">
+            {topLeaderboard.map((row) => {
+              let rank = row.rank_weekly_xp;
+              let score = row.weekly_xp;
+              if (leaderboardTab === 'momentum') { rank = row.rank_momentum; score = row.momentum; }
+              if (leaderboardTab === 'allTime') { rank = row.rank_total_xp; score = row.total_xp; }
+
+              return (
+                <div
+                  key={row.user_id}
+                  className={`row-hover flex items-center gap-3 rounded-md px-2 py-2 ${
+                    row.player_tag === userProgress.playerTag ? 'leaderboard-you' : ''
+                  }`}
+                >
+                  <span className="mono w-7 text-[10px] text-[var(--color-ink-3)]">#{rank}</span>
+                  <span className={`grid size-8 place-items-center rounded mono text-[10px] ${
+                    row.player_tag === userProgress.playerTag ? 'gold-fill' : 'surface-3 text-[var(--color-ink-2)]'
+                  }`}>
+                    {row.display_name ? row.display_name.substring(0, 2).toUpperCase() : '?'}
+                  </span>
+                  <span className="flex-1 text-sm text-[var(--color-ink)]">{row.display_name}</span>
+                  <span className="mono text-xs text-[var(--color-ink-2)]">{score.toLocaleString()} XP</span>
+                </div>
+              )
+            })}
+          </div>
+          
+          <div className="mt-auto pt-5">
+             <button 
+                onClick={() => setCurrentPage('Leaderboard')} 
+                className="w-full text-center text-xs font-semibold text-[var(--color-accent)] hover:text-[var(--color-accent-hover)] uppercase tracking-wider py-2"
               >
-                <span className="mono w-7 text-[10px] text-[var(--color-ink-3)]">{row.rank}</span>
-                <span className={`grid size-8 place-items-center rounded mono text-[10px] ${
-                  row.you ? 'gold-fill' : 'surface-3 text-[var(--color-ink-2)]'
-                }`}>{row.avatar}</span>
-                <span className="flex-1 text-sm text-[var(--color-ink)]">{row.name}</span>
-                <span className="mono text-xs text-[var(--color-ink-2)]">{row.xp.toLocaleString()} XP</span>
-              </div>
-            ))}
+               View Full Leaderboard →
+             </button>
           </div>
         </div>
       </motion.section>
@@ -449,7 +525,11 @@ export function Dashboard({
           Atelier · v2.4 · Mastery system
         </div>
         <div className="mono text-[10px] text-[var(--color-ink-3)]">
-          {reduced ? 'Reduced motion' : 'All systems nominal'}
+          {reduced 
+            ? 'Reduced motion (System)' 
+            : performanceMode === 'high-performance' 
+              ? 'Performance Mode (Manual)' 
+              : 'All systems nominal'}
         </div>
       </motion.div>
     </motion.div>

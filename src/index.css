@@ -133,6 +133,23 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     0 8px 32px -8px var(--color-accent-deep-45);
 }
 
+@keyframes pulseGlow {
+  0% { box-shadow: 0 0 0 1px var(--color-accent-35), 0 8px 32px -8px var(--color-accent-deep-45); }
+  50% { box-shadow: 0 0 0 1px var(--color-accent-50), 0 8px 40px -4px var(--color-accent-deep-60); }
+  100% { box-shadow: 0 0 0 1px var(--color-accent-35), 0 8px 32px -8px var(--color-accent-deep-45); }
+}
+
+.gold-glow-animated {
+  animation: pulseGlow 4s infinite ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-glow-animated {
+    animation: none;
+    box-shadow: 0 0 0 1px var(--color-accent-35), 0 8px 32px -8px var(--color-accent-deep-45);
+  }
+}
+
 /* ─── Buttons ────────────────────────────────────────────────── */
 .btn {
   display: inline-flex;
