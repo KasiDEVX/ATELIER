@@ -461,6 +461,13 @@ export function QuestDetail({
     return `${activeSection.category} · Challenge ${activeIndex + 1} of ${activeSection.quests.length}`
   }, [activeSection, activeIndex])
 
+  const allQuests = useMemo(() => {
+    return learningPath.flatMap(s => s.quests)
+  }, [])
+
+  const globalIndex = useMemo(() => {
+    return allQuests.findIndex(q => q.id === currentQuest.id)
+  }, [allQuests, currentQuest])
 
   const triggerMentorAction = (action: 'explain' | 'hint' | 'review') => {
     setMentorAction(action)
@@ -487,16 +494,16 @@ export function QuestDetail({
   }
 
   const handlePrev = () => {
-    if (activeIndex > 0) {
+    if (globalIndex > 0) {
       setSlideDirection('left')
-      setSelectedQuestId(activeSection.quests[activeIndex - 1].id)
+      setSelectedQuestId(allQuests[globalIndex - 1].id)
     }
   }
 
   const handleNext = () => {
-    if (activeIndex < activeSection.quests.length - 1) {
+    if (globalIndex < allQuests.length - 1) {
       setSlideDirection('right')
-      setSelectedQuestId(activeSection.quests[activeIndex + 1].id)
+      setSelectedQuestId(allQuests[globalIndex + 1].id)
     }
   }
 
@@ -1334,7 +1341,7 @@ export function QuestDetail({
               <button
                 type="button"
                 onClick={handlePrev}
-                disabled={activeIndex === 0}
+                disabled={globalIndex === 0}
                 className="flex flex-col items-center justify-center py-2 px-1 rounded-lg surface-3 border border-[var(--color-rule)] text-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--color-paper-4)] transition-all cursor-pointer"
               >
                 <ArrowLeft size={13} className="text-[var(--color-ink-2)]" />
@@ -1351,7 +1358,7 @@ export function QuestDetail({
               <button
                 type="button"
                 onClick={handleNext}
-                disabled={activeIndex === activeSection.quests.length - 1}
+                disabled={globalIndex === allQuests.length - 1}
                 className="flex flex-col items-center justify-center py-2 px-1 rounded-lg surface-3 border border-[var(--color-rule)] text-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--color-paper-4)] transition-all cursor-pointer"
               >
                 <ArrowRight size={13} className="text-[var(--color-ink-2)]" />

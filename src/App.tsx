@@ -14,6 +14,8 @@ import { LevelUpModal } from './components/LevelUpModal'
 import { ValidationSandbox } from './pages/ValidationSandbox'
 import { LandingPage } from './pages/LandingPage'
 import { OnboardingPage } from './pages/OnboardingPage'
+import { isDeveloper } from './utils/developerAccess'
+import { DeveloperMode } from './pages/DeveloperMode'
 
 function AppContent() {
   const { user, loading } = useAuth()
@@ -23,6 +25,15 @@ function AppContent() {
   
   const [prevLevel, setPrevLevel] = useState<number | null>(null)
   const [showLevelUp, setShowLevelUp] = useState(false)
+
+  const userIsDev = isDeveloper(user)
+
+  // Route guard: Redirect non-developers if they try to access developer routes
+  useEffect(() => {
+    if ((currentPage === 'Sandbox' || currentPage === 'DeveloperMode') && !userIsDev) {
+      setCurrentPage('Dashboard')
+    }
+  }, [currentPage, userIsDev])
 
   // Initialize prevLevel on mount
   useEffect(() => {
@@ -86,6 +97,11 @@ function AppContent() {
           { label: 'Overview', page: 'Dashboard' },
           { label: 'Validation Sandbox' }
         ]
+      case 'DeveloperMode':
+        return [
+          { label: 'Overview', page: 'Dashboard' },
+          { label: 'Developer Mode' }
+        ]
       default:
         return [{ label: 'Overview' }]
     }
@@ -137,6 +153,18 @@ function AppContent() {
         return <Leaderboard />
       case 'Sandbox':
         return <ValidationSandbox />
+      case 'DeveloperMode':
+        return (
+          <DeveloperMode
+            userProgress={progress.userProgress}
+            xp={progress.xp}
+            level={progress.level}
+            updateProfile={progress.updateProfile}
+            resetProgress={progress.resetProgress}
+            setSelectedQuestId={setSelectedQuestId}
+            setCurrentPage={setCurrentPage}
+          />
+        )
       case 'Dashboard':
       default:
         return (
@@ -177,6 +205,7 @@ function AppContent() {
       setCurrentPage={setCurrentPage}
       breadcrumbs={getBreadcrumbs()}
       syncing={progress.syncing}
+      userIsDev={userIsDev}
     >
       {renderCurrentPage()}
 

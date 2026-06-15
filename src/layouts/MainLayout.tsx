@@ -12,6 +12,7 @@ interface MainLayoutProps {
   setCurrentPage: (page: string) => void
   breadcrumbs: BreadcrumbItem[]
   syncing?: boolean
+  userIsDev?: boolean
   children: React.ReactNode
 }
 
@@ -22,14 +23,14 @@ const mobileNavItems = [
   { label: 'Mentor', page: 'Mentor', icon: MessageSquareText },
 ]
 
-export function MainLayout({ currentPage, setCurrentPage, breadcrumbs, syncing, children }: MainLayoutProps) {
+export function MainLayout({ currentPage, setCurrentPage, breadcrumbs, syncing, userIsDev, children }: MainLayoutProps) {
   return (
     <div className="grain min-h-screen text-[var(--color-ink)] lg:flex">
       {/* Background visual effects */}
       <div className="atmosphere" />
 
       {/* Desktop Sidebar */}
-      <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
+      <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} userIsDev={userIsDev} />
 
       {/* Main Layout Area */}
       <div className="flex-1 min-w-0 flex flex-col">

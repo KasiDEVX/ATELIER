@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import {
-  Compass, LayoutGrid, BookOpen, Award, MessageSquareText, Settings, Beaker, Crown
+  Compass, LayoutGrid, BookOpen, Award, MessageSquareText, Settings, Beaker, Crown, Terminal
 } from 'lucide-react'
 
 const navItems = [
@@ -13,9 +13,10 @@ const navItems = [
 interface SidebarProps {
   currentPage: string
   setCurrentPage: (page: string) => void
+  userIsDev?: boolean
 }
 
-export function Sidebar({ currentPage, setCurrentPage }: SidebarProps) {
+export function Sidebar({ currentPage, setCurrentPage, userIsDev }: SidebarProps) {
   return (
     <aside className="glass sticky top-0 h-screen hidden w-[300px] shrink-0 lg:flex flex-col p-6 self-start z-20">
       <div className="flex items-center gap-3 px-1 py-1 cursor-pointer" onClick={() => setCurrentPage('Dashboard')}>
@@ -86,18 +87,21 @@ export function Sidebar({ currentPage, setCurrentPage }: SidebarProps) {
         </div>
 
         {/* Developer Tools section */}
-        <div className="pt-3 border-t border-[var(--color-rule-2)] space-y-1">
-          <div className="mono text-[9px] uppercase tracking-[0.15em] text-[var(--color-ink-3)] px-3 mb-1">Developer Tools</div>
-          <button
-            type="button"
-            onClick={() => setCurrentPage('Sandbox')}
-            className={`row-hover flex w-full items-center gap-3 rounded-md px-3 py-2 text-xs transition-colors cursor-pointer ${
-              currentPage === 'Sandbox' ? 'text-[var(--color-accent)] font-medium' : 'text-[var(--color-ink-3)] hover:text-[var(--color-ink)]'
-            }`}
-          >
-            <Beaker size={14} strokeWidth={1.6} /> Validation Sandbox
-          </button>
-        </div>
+        {userIsDev && (
+          <div className="pt-3 border-t border-[var(--color-rule-2)] space-y-1">
+            <div className="mono text-[9px] uppercase tracking-[0.15em] text-[var(--color-ink-3)] px-3 mb-1">Developer Mode</div>
+            <button
+              type="button"
+              onClick={() => setCurrentPage('DeveloperMode')}
+              className={`row-hover flex w-full items-center gap-3 rounded-md px-3 py-2 text-xs transition-colors cursor-pointer ${
+                currentPage === 'DeveloperMode' ? 'text-[var(--color-accent)] font-medium bg-emerald-500/5' : 'text-[var(--color-ink-3)] hover:text-[var(--color-ink)]'
+              }`}
+            >
+              <Terminal size={14} strokeWidth={1.6} className="text-emerald-400" />
+              <span>Developer Panel</span>
+            </button>
+          </div>
+        )}
 
         <button
           type="button"
