@@ -31,8 +31,8 @@ export function Sidebar({ currentPage, setCurrentPage, userIsDev, focusMinutes =
   return (
     <aside className="glass sticky top-0 h-screen hidden w-[300px] shrink-0 lg:flex flex-col p-6 self-start z-20">
       <div className="flex items-center gap-3 px-1 py-1 cursor-pointer" onClick={() => setCurrentPage('Dashboard')}>
-        <div className="grid size-9 place-items-center rounded-md gold-fill">
-          <Compass size={16} strokeWidth={1.6} />
+        <div className="size-9 rounded-md overflow-hidden border border-[var(--color-rule)] flex items-center justify-center shrink-0 bg-[#000000]">
+          <img src="/favicon.png" alt="Atelier Logo" className="size-full object-cover" />
         </div>
         <div>
           <div className="display text-[15px] leading-none">Atelier</div>
