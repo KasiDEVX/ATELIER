@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
-import { UserProgress } from '../data/userProgress'
+import { UserProgress, userProgress as defaultProgress } from '../data/userProgress'
 import { storageService } from './storageService'
 
 /**
@@ -81,17 +81,21 @@ async function pushToCloud(userId: string, progress: UserProgress): Promise<bool
  * Returns the winning UserProgress.
  */
 async function hydrate(userId: string): Promise<UserProgress> {
-  const localProgress = storageService.loadProgress()
-  const localUpdatedAt = storageService.getUpdatedAt()
+  const localProgress = storageService.loadProgress(userId)
+  const localUpdatedAt = storageService.getUpdatedAt(userId)
 
   const cloudData = await pullFromCloud(userId)
 
-  // No cloud data — push local to cloud as initial seed
+  // No cloud data — push local to cloud as initial seed OR start fresh
   if (!cloudData) {
     if (localProgress) {
       await pushToCloud(userId, localProgress)
+      return localProgress
     }
-    return localProgress || storageService.loadProgress()!
+    // New user entirely!
+    const freshProgress = { ...defaultProgress }
+    storageService.saveProgress(userId, freshProgress)
+    return freshProgress
   }
 
   // Compare timestamps — last-write-wins
@@ -100,7 +104,7 @@ async function hydrate(userId: string): Promise<UserProgress> {
 
   if (cloudTime > localTime) {
     // Cloud is newer — hydrate localStorage
-    storageService.saveProgress(cloudData.progress)
+    storageService.saveProgress(userId, cloudData.progress)
     lastSyncTime = cloudData.updatedAt
     return cloudData.progress
   } else {

@@ -5,8 +5,12 @@ export interface SavedProgressData extends UserProgress {
   updatedAt: string;
 }
 
-const STORAGE_KEY = 'atelier_user_progress';
+const LEGACY_STORAGE_KEY = 'atelier_user_progress';
 const SCHEMA_VERSION = 4;
+
+function getKey(userId: string) {
+  return `atelier_progress_${userId}`;
+}
 
 /**
  * Migration functions mapping old versions to new versions.
@@ -72,6 +76,11 @@ function safelyInitializeProgressFields(data: any): UserProgress {
   const completedBossQuests = Array.isArray(data.completedBossQuests) ? data.completedBossQuests : [];
 
   return {
+    profileCompleted: typeof data.profileCompleted === 'boolean' ? data.profileCompleted : false,
+    displayName: typeof data.displayName === 'string' ? data.displayName : "",
+    playerTag: typeof data.playerTag === 'string' ? data.playerTag : "",
+    avatarId: typeof data.avatarId === 'string' ? data.avatarId : "the-architect",
+    chosenPath: typeof data.chosenPath === 'string' ? data.chosenPath : "Frontend Development",
     level: typeof data.level === 'number' ? data.level : 1,
     xp: typeof data.xp === 'number' ? data.xp : 0,
     activeQuest: typeof data.activeQuest === 'string' ? data.activeQuest : "html-01",
@@ -102,15 +111,26 @@ export const storageService = {
    * Loads progress from storage, checking version numbers and running migrations if older.
    * If a migration is not available, safely initializes all missing fields.
    */
-  loadProgress(): UserProgress | null {
+  loadProgress(userId: string): UserProgress | null {
     if (typeof window === 'undefined' || !window.localStorage) {
       return null;
     }
 
     try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
+      const userKey = getKey(userId);
+      let stored = window.localStorage.getItem(userKey);
+
+      // MIGRATION: If user-specific key does NOT exist, check legacy key
       if (!stored) {
-        return null;
+        const legacyStored = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (legacyStored) {
+          stored = legacyStored;
+          window.localStorage.setItem(userKey, stored);
+          window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+          console.log(`[StorageService] Migrated legacy data for user ${userId}`);
+        } else {
+          return null;
+        }
       }
 
       let parsed = JSON.parse(stored);
@@ -138,7 +158,7 @@ export const storageService = {
   /**
    * Saves progress by wrapping it in a flat versioned structure with updated timestamp.
    */
-  saveProgress(progress: UserProgress): void {
+  saveProgress(userId: string, progress: UserProgress): void {
     if (typeof window === 'undefined' || !window.localStorage) {
       return;
     }
@@ -149,7 +169,7 @@ export const storageService = {
         version: SCHEMA_VERSION,
         updatedAt: new Date().toISOString()
       };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+      window.localStorage.setItem(getKey(userId), JSON.stringify(envelope));
     } catch (e) {
       console.error('Error saving progress to storage:', e);
     }
@@ -158,13 +178,13 @@ export const storageService = {
   /**
    * Returns the updatedAt timestamp from the stored envelope, for sync comparison.
    */
-  getUpdatedAt(): string | null {
+  getUpdatedAt(userId: string): string | null {
     if (typeof window === 'undefined' || !window.localStorage) {
       return null;
     }
 
     try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
+      const stored = window.localStorage.getItem(getKey(userId));
       if (!stored) return null;
       const parsed = JSON.parse(stored);
       return typeof parsed?.updatedAt === 'string' ? parsed.updatedAt : null;
@@ -174,15 +194,15 @@ export const storageService = {
   },
 
   /**
-   * Clears all progress data from storage.
+   * Clears all progress data from storage for a user.
    */
-  clearProgress(): void {
+  clearProgress(userId: string): void {
     if (typeof window === 'undefined' || !window.localStorage) {
       return;
     }
 
     try {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(getKey(userId));
     } catch (e) {
       console.error('Error clearing progress from storage:', e);
     }

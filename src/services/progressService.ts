@@ -6,13 +6,9 @@ import { checkAchievementUnlocks, questCategoryMap, UserStats } from '../lib/ach
 import { validationService } from './validationService'
 import { ruleBasedValidator } from './validators/ruleBasedValidator'
 
-// In-memory single source of truth, initialized from storageService or defaultProgress
-let activeProgress: UserProgress = loadInitialProgress()
-
-function loadInitialProgress(): UserProgress {
-  const stored = storageService.loadProgress()
-  return stored ? stored : { ...defaultProgress }
-}
+// In-memory single source of truth, starts with default until hydrated
+let currentUserId: string | null = null
+let activeProgress: UserProgress = { ...defaultProgress }
 
 function getMockHtmlForUrl(url: string): string {
   const normalized = url.toLowerCase();
@@ -63,7 +59,11 @@ export const progressService = {
    */
   saveProgress(progress: UserProgress): void {
     activeProgress = { ...progress }
-    storageService.saveProgress(activeProgress)
+    if (currentUserId) {
+      storageService.saveProgress(currentUserId, activeProgress)
+    } else {
+      console.warn("[ProgressService] Attempted to save progress without an active user ID.")
+    }
     // Queue background cloud sync (no-op if not authenticated)
     syncService.queuePush(activeProgress)
   },
@@ -174,6 +174,7 @@ export const progressService = {
     ];
 
     const updatedProgress: UserProgress = {
+      ...activeProgress,
       level: finalLevel,
       xp: finalXp,
       activeQuest: nextQuestId,
@@ -426,6 +427,7 @@ export const progressService = {
    * update in-memory state. Returns the hydrated progress.
    */
   async hydrateFromCloud(userId: string): Promise<UserProgress> {
+    currentUserId = userId
     const hydrated = await syncService.hydrate(userId)
     activeProgress = { ...hydrated }
     return activeProgress

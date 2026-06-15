@@ -28,6 +28,11 @@ interface AchievementsProps {
 export function Achievements({ userProgress }: AchievementsProps) {
   // Safe fallback to default if userProgress is undefined (e.g. initial render or preview)
   const activeProgress: UserProgress = userProgress || {
+    profileCompleted: false,
+    displayName: "",
+    playerTag: "",
+    avatarId: "the-architect",
+    chosenPath: "Frontend Development",
     level: 1,
     xp: 0,
     activeQuest: "",

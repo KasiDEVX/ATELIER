@@ -13,6 +13,7 @@ import { getQuestById, learningPath } from './data/learningPath'
 import { LevelUpModal } from './components/LevelUpModal'
 import { ValidationSandbox } from './pages/ValidationSandbox'
 import { LandingPage } from './pages/LandingPage'
+import { OnboardingPage } from './pages/OnboardingPage'
 
 function AppContent() {
   const { user, loading } = useAuth()
@@ -122,7 +123,16 @@ function AppContent() {
       case 'Mentor':
         return <Mentor />
       case 'Profile':
-        return <Profile />
+        return (
+          <Profile 
+            userProgress={progress.userProgress}
+            xp={progress.xp}
+            level={progress.level}
+            streak={progress.streak}
+            xpProgressPercent={progress.xpProgressPercent}
+            updateProfile={progress.updateProfile}
+          />
+        )
       case 'Leaderboard':
         return <Leaderboard />
       case 'Sandbox':
@@ -155,6 +165,10 @@ function AppContent() {
 
   if (!user) {
     return <LandingPage />
+  }
+
+  if (!progress.userProgress.profileCompleted) {
+    return <OnboardingPage completeOnboarding={progress.completeOnboarding} />
   }
 
   return (

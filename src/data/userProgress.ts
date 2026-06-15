@@ -18,6 +18,11 @@ export interface QuestSubmission {
 }
 
 export interface UserProgress {
+  profileCompleted: boolean;
+  displayName: string;
+  playerTag: string;
+  avatarId: string;
+  chosenPath: string;
   level: number;
   xp: number;
   activeQuest: string;
@@ -33,16 +38,21 @@ export interface UserProgress {
 }
 
 export const userProgress: UserProgress = {
+  profileCompleted: false,
+  displayName: "",
+  playerTag: "",
+  avatarId: "the-architect",
+  chosenPath: "Frontend Development",
   level: 1,
-  xp: 120,
-  activeQuest: "html-04", // Form Wizard (Accessible Forms)
-  completedQuests: ["html-01", "html-02", "html-03"], // Completed preceding HTML quests
+  xp: 0,
+  activeQuest: "html-01",
+  completedQuests: [],
   unlockedQuestlines: ["HTML"],
   completedBossQuests: [],
   unlockedAchievements: [],
   submissions: {},
   stats: {
-    questsCompleted: 3,
+    questsCompleted: 0,
     bossesCompleted: 0
   }
 };

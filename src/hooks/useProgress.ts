@@ -74,6 +74,28 @@ export function useProgress(authUser?: User | null) {
     setIsCompleting(false)
   }
 
+  /**
+   * Finalizes the onboarding flow and triggers cloud sync.
+   */
+  const completeOnboarding = (profileData: Partial<UserProgress>) => {
+    const updated = {
+      ...userProgressState,
+      ...profileData,
+      profileCompleted: true
+    }
+    progressService.saveProgress(updated)
+    setUserProgressState(updated)
+  }
+
+  const updateProfile = (profileData: Partial<UserProgress>) => {
+    const updated = {
+      ...userProgressState,
+      ...profileData
+    }
+    progressService.saveProgress(updated)
+    setUserProgressState(updated)
+  }
+
   const level = userProgressState.level
   const xp = userProgressState.xp
 
@@ -96,6 +118,8 @@ export function useProgress(authUser?: User | null) {
     submitQuest,
     completeActiveQuest,
     resetProgress,
+    completeOnboarding,
+    updateProfile,
     syncing,
     focusSeries: [42, 28, 55, 38, 64, 22, 48],
     weeklyTarget: 360,

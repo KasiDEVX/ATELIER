@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import {
-  Compass, LayoutGrid, BookOpen, Award, MessageSquareText, Settings, Beaker
+  Compass, LayoutGrid, BookOpen, Award, MessageSquareText, Settings, Beaker, Crown
 } from 'lucide-react'
 
 const navItems = [
@@ -104,7 +104,8 @@ export function Sidebar({ currentPage, setCurrentPage }: SidebarProps) {
           onClick={() => setCurrentPage('Profile')}
           className="row-hover flex w-full items-center gap-3 rounded-md px-3 py-2 text-xs text-[var(--color-ink-3)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
         >
-          <Settings size={14} strokeWidth={1.6} /> Settings
+          <Crown size={14} strokeWidth={1.6} className="text-[var(--color-accent)]" /> 
+          <span className="text-[var(--color-ink)]">Trophy Room</span>
         </button>
       </div>
     </aside>
