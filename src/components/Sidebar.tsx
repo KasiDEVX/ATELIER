@@ -14,9 +14,20 @@ interface SidebarProps {
   currentPage: string
   setCurrentPage: (page: string) => void
   userIsDev?: boolean
+  focusMinutes?: number
+  weeklyTarget?: number
 }
 
-export function Sidebar({ currentPage, setCurrentPage, userIsDev }: SidebarProps) {
+export function Sidebar({ currentPage, setCurrentPage, userIsDev, focusMinutes = 0, weeklyTarget = 360 }: SidebarProps) {
+  const formatTime = (minutes: number) => {
+    if (minutes < 60) return `${minutes}m`
+    const h = Math.floor(minutes / 60)
+    const m = minutes % 60
+    return m > 0 ? `${h}h ${m}m` : `${h}h`
+  }
+  
+  const remaining = Math.max(0, weeklyTarget - focusMinutes)
+  const progressPct = Math.min(100, Math.round((focusMinutes / weeklyTarget) * 100))
   return (
     <aside className="glass sticky top-0 h-screen hidden w-[300px] shrink-0 lg:flex flex-col p-6 self-start z-20">
       <div className="flex items-center gap-3 px-1 py-1 cursor-pointer" onClick={() => setCurrentPage('Dashboard')}>
@@ -71,18 +82,18 @@ export function Sidebar({ currentPage, setCurrentPage, userIsDev }: SidebarProps
         <div className="surface-2 gold-edge mb-1 rounded-lg p-4">
           <div className="flex items-center justify-between">
             <div className="kicker">This Week</div>
-            <div className="mono text-xs text-[var(--color-ink-2)]">4h 20m</div>
+            <div className="mono text-xs text-[var(--color-ink-2)]">{formatTime(focusMinutes)}</div>
           </div>
           <div className="progress-track mt-3 h-1">
             <motion.div
               className="progress-fill h-full"
               initial={{ width: 0 }}
-              animate={{ width: '68%' }}
+              animate={{ width: `${progressPct}%` }}
               transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             />
           </div>
           <div className="mt-3 text-[11px] leading-5 text-[var(--color-ink-3)]">
-            1h 40m until your weekly target.
+            {remaining > 0 ? `${formatTime(remaining)} until your weekly target.` : 'Weekly target achieved!'}
           </div>
         </div>
 

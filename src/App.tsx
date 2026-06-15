@@ -211,6 +211,9 @@ function AppContent() {
       breadcrumbs={getBreadcrumbs()}
       syncing={progress.syncing}
       userIsDev={userIsDev}
+      focusMinutes={progress.focusMinutes}
+      weeklyTarget={progress.weeklyTarget}
+      userDisplayName={progress.userProgress.displayName}
     >
       {renderCurrentPage()}
 

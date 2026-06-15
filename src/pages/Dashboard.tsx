@@ -6,6 +6,9 @@ import { StatCard } from '../components/StatCard'
 import { ProgressRing } from '../components/ProgressRing'
 import { QuestCard } from '../components/QuestCard'
 import { AchievementCard } from '../components/AchievementCard'
+import { Crystal3D } from '../components/Crystal3D'
+import { Canvas } from '@react-three/fiber'
+import { Stars } from '@react-three/drei'
 
 import { learningPath, getQuestById } from '../data/learningPath'
 import { UserProgress } from '../data/userProgress'
@@ -104,6 +107,13 @@ export function Dashboard({
     return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   }, [])
 
+  const formatTime = (minutes: number) => {
+    if (minutes < 60) return `${minutes}m`
+    const h = Math.floor(minutes / 60)
+    const m = minutes % 60
+    return m > 0 ? `${h}h ${m}m` : `${h}h`
+  }
+
   // Find active quest and section dynamically based on userProgress prop
   const activeQuest = useMemo(() => {
     return getQuestById(userProgress.activeQuest) || learningPath[0].quests[0]
@@ -136,21 +146,39 @@ export function Dashboard({
   }, [activeSection, activeIndex])
 
   return (
-    <motion.div initial="hidden" animate="show" variants={stagger(0.05)}>
+    <motion.div initial="hidden" animate="show" variants={stagger(0.05)} className="relative z-10">
+      {/* Ambient drifting background stars with performance safeguard */}
+      {!reduced && (
+        <div className="fixed inset-0 pointer-events-none z-0 opacity-40">
+          <Canvas camera={{ position: [0, 0, 50], fov: 60 }}>
+            <Stars radius={100} depth={40} count={1200} speed={0.4} fade />
+          </Canvas>
+        </div>
+      )}
+
       {/* HERO BAND */}
-      <motion.section variants={lift} className="relative">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="kicker mb-3">{today} · Issue 14</div>
-            <h1 className="type-hero display max-w-[18ch] leading-[1.04] text-[var(--color-ink)]">
-              Continue your <span className="display-accent">momentum</span>.
-            </h1>
-            <p className="mt-4 max-w-[52ch] text-[15px] leading-[1.65] text-[var(--color-ink-2)]">
-              You are one focused session away from your next unlock.
-              Today's quest refines the foundations of accessible markup.
-            </p>
+      <motion.section variants={lift} className="relative z-10">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex-1 flex flex-col md:flex-row items-start md:items-center gap-8">
+            {/* Interactive 3D Monolith */}
+            <div className="shrink-0 size-32 rounded-2xl border border-[var(--color-rule)] bg-[var(--color-paper-3)] flex items-center justify-center overflow-hidden relative shadow-[0_0_35px_var(--color-accent-08)] hover:border-[var(--color-accent-30)] transition-colors duration-500">
+              <div className="absolute inset-0 bg-gradient-to-br from-[var(--color-accent-10)] to-transparent pointer-events-none" />
+              <Crystal3D size={120} interactive={true} />
+            </div>
+
+            <div>
+              <div className="kicker mb-3">{today} · Issue 14</div>
+              <h1 className="type-hero display max-w-[18ch] leading-[1.04] text-[var(--color-ink)]">
+                Continue your <span className="display-accent">momentum</span>.
+              </h1>
+              <p className="mt-4 max-w-[52ch] text-[15px] leading-[1.65] text-[var(--color-ink-2)]">
+                You are one focused session away from your next unlock.
+                Today's quest refines the foundations of accessible markup.
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
+
+          <div className="flex items-center gap-4 shrink-0">
             <div className="grid size-14 place-items-center rounded-lg surface-2 gold-edge">
               <Flame size={22} strokeWidth={1.6} className="text-[var(--color-accent)]" />
             </div>
@@ -159,7 +187,7 @@ export function Dashboard({
               <div className="display mt-1 text-[28px] leading-none">
                 <span className="mono">{streak} days</span>
               </div>
-              <div className="mt-1 text-[11px] text-[var(--color-ink-3)]">Personal best · 18 days</div>
+              <div className="mt-1 text-[11px] text-[var(--color-ink-3)]">Personal best · {userProgress.stats.longestStreak} days</div>
             </div>
           </div>
         </div>
@@ -167,10 +195,10 @@ export function Dashboard({
       </motion.section>
  
       {/* HERO STATS ROW */}
-      <motion.section variants={lift} className="mt-10 grid grid-cols-2 gap-x-10 gap-y-10 lg:grid-cols-4">
-        <StatCard label="Total XP" value={xp} sub="Across 7 disciplines" />
+      <motion.section variants={lift} className="mt-10 grid grid-cols-2 gap-x-10 gap-y-10 lg:grid-cols-4 relative z-10">
+        <StatCard label="Total XP" value={xp} sub="Across all questlines" />
         <StatCard label="Current level" value={level} sub="Interface Architect" />
-        <StatCard label="Focus this week" value={focusMinutes} sub={`focus target ${weeklyTarget}`} />
+        <StatCard label="Focus this week" value={focusMinutes} suffix=" min" sub={`focus target ${weeklyTarget} min`} />
         <StatCard label="Quests cleared" value={questsCleared} sub="Lifetime" />
       </motion.section>
  
@@ -273,7 +301,13 @@ export function Dashboard({
       </motion.section>
 
       {/* LEVEL + LEADERBOARD */}
-      <motion.section variants={lift} className="mt-8 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <motion.section 
+        initial="hidden" 
+        whileInView="show" 
+        viewport={{ once: true, margin: "-8%" }} 
+        variants={lift} 
+        className="mt-8 grid gap-6 xl:grid-cols-[1.4fr_1fr] relative z-10"
+      >
         <div className="surface-2 rounded-2xl p-6 sm:p-8">
           <div className="flex items-start justify-between">
             <div>
@@ -370,7 +404,13 @@ export function Dashboard({
       </motion.section>
 
       {/* FOCUS CHART + ACHIEVEMENTS */}
-      <motion.section variants={lift} className="mt-8 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <motion.section 
+        initial="hidden" 
+        whileInView="show" 
+        viewport={{ once: true, margin: "-8%" }} 
+        variants={lift} 
+        className="mt-8 grid gap-6 xl:grid-cols-[1.4fr_1fr] relative z-10"
+      >
         <div className="surface-2 rounded-2xl p-6 sm:p-8">
           <div className="flex items-end justify-between">
             <div>

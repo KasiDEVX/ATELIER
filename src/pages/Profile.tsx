@@ -139,6 +139,13 @@ export function Profile({
   const currentArchetype = ARCHETYPES.find(a => a.id === userProgress.avatarId) || ARCHETYPES[0]
   const ArchIcon = currentArchetype.icon
 
+  const formatTime = (minutes: number) => {
+    if (minutes < 60) return `${minutes}m`
+    const h = Math.floor(minutes / 60)
+    const m = minutes % 60
+    return m > 0 ? `${h}h ${m}m` : `${h}h`
+  }
+
   const rank = getRank(level)
   const nextRank = getNextRank(level)
   const rankProgress = Math.min(100, Math.max(0, ((level - nextRank.start) / (nextRank.at - nextRank.start)) * 100))
@@ -365,11 +372,13 @@ export function Profile({
                 <Target size={20} className="text-[var(--color-accent)]" />
                 <h2 className="display text-[var(--text-2xl)] tracking-widest text-[var(--color-ink)] uppercase">Statistics</h2>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <StatBlock label="Quests" value={userProgress.stats.questsCompleted} />
-                <StatBlock label="Bosses" value={userProgress.stats.bossesCompleted} />
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <StatBlock label="Current Streak" value={userProgress.stats.currentStreak} suffix=" Days" />
+                <StatBlock label="Longest Streak" value={userProgress.stats.longestStreak} suffix=" Days" />
+                <StatBlock label="Login Days" value={userProgress.stats.totalLoginDays} />
+                <StatBlock label="Total Focus" value={formatTime(userProgress.stats.totalStudyMinutes)} />
+                <StatBlock label="This Week" value={formatTime(userProgress.stats.weeklyStudyMinutes)} />
                 <StatBlock label="Achievements" value={userProgress.unlockedAchievements.length} />
-                <StatBlock label="Streak" value={streak} suffix=" Days" />
               </div>
             </div>
 

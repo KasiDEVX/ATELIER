@@ -14,9 +14,10 @@ interface HeaderProps {
   setCurrentPage: (page: string) => void
   breadcrumbs: BreadcrumbItem[]
   syncing?: boolean
+  userDisplayName?: string
 }
 
-export function Header({ currentPage, setCurrentPage, breadcrumbs, syncing }: HeaderProps) {
+export function Header({ currentPage, setCurrentPage, breadcrumbs, syncing, userDisplayName }: HeaderProps) {
   const { user, signOut, loading } = useAuth()
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -31,14 +32,12 @@ export function Header({ currentPage, setCurrentPage, breadcrumbs, syncing }: He
     Profile: 'Profile Settings',
   }
 
-  // User initials for avatar
-  const initials = user?.email
-    ? user.email.substring(0, 2).toUpperCase()
-    : 'AK'
-
-  const displayName = user?.email
+  const displayName = userDisplayName || (user?.user_metadata?.full_name) || (user?.email
     ? user.email.split('@')[0]
-    : 'Alex Kim'
+    : 'Traveler')
+
+  // User initials for avatar
+  const initials = displayName.substring(0, 2).toUpperCase()
 
   return (
     <>
