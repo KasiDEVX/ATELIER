@@ -142,7 +142,7 @@ function AppContent() {
       case 'Achievements':
         return <Achievements userProgress={progress.userProgress} />
       case 'Mentor':
-        return <Mentor />
+        return <Mentor userProgress={progress.userProgress} updateProfile={progress.updateProfile} />
       case 'Profile':
         return (
           <Profile 

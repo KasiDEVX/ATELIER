@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { UserProgress, userProgress as defaultProgress } from '../data/userProgress'
-import { storageService } from './storageService'
+import { storageService, safelyInitializeProgressFields } from './storageService'
 
 /**
  * SyncService — bridges localStorage ↔ Supabase cloud.
@@ -104,15 +104,16 @@ async function hydrate(userId: string): Promise<UserProgress> {
 
   if (cloudTime > localTime) {
     // Cloud is newer — hydrate localStorage
-    storageService.saveProgress(userId, cloudData.progress)
+    const sanitizedCloud = safelyInitializeProgressFields(cloudData.progress)
+    storageService.saveProgress(userId, sanitizedCloud)
     lastSyncTime = cloudData.updatedAt
-    return cloudData.progress
+    return sanitizedCloud
   } else {
     // Local is newer (offline edits) — push to cloud
     if (localProgress) {
       await pushToCloud(userId, localProgress)
     }
-    return localProgress || cloudData.progress
+    return localProgress || safelyInitializeProgressFields(cloudData.progress)
   }
 }
 

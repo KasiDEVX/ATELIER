@@ -67,7 +67,7 @@ const migrations: Record<number, (oldData: any) => any> = {
 /**
  * Defensive parser that guarantees all standard UserProgress fields exist with proper fallback values.
  */
-function safelyInitializeProgressFields(data: any): UserProgress {
+export function safelyInitializeProgressFields(data: any): UserProgress {
   if (!data || typeof data !== 'object') {
     return { ...defaultProgress };
   }
@@ -109,7 +109,10 @@ function safelyInitializeProgressFields(data: any): UserProgress {
         const diff = d.getDate() - day + (day === 0 ? -6 : 1);
         d.setDate(diff);
         return d.toISOString().split('T')[0];
-      })()
+      })(),
+      mentorQuestionsUsed: data.stats && typeof data.stats.mentorQuestionsUsed === 'number' ? data.stats.mentorQuestionsUsed : 0,
+      mentorWeeklyLimit: data.stats && typeof data.stats.mentorWeeklyLimit === 'number' ? data.stats.mentorWeeklyLimit : 10,
+      lastMentorQuestionDate: data.stats && typeof data.stats.lastMentorQuestionDate === 'string' ? data.stats.lastMentorQuestionDate : ""
     },
     recentActivity: Array.isArray(data.recentActivity) ? data.recentActivity : []
   };

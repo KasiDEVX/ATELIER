@@ -66,6 +66,7 @@ export function useActivityTracker(
         newStats.weeklyXP = 0;
         newStats.weeklyQuestCount = 0;
         newStats.weeklyFocusSeries = [0, 0, 0, 0, 0, 0, 0];
+        newStats.mentorQuestionsUsed = 0;
         newStats.lastWeeklyReset = currentMondayStr;
         updated = true;
       }

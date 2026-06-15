@@ -54,6 +54,9 @@ export interface UserProgress {
     lastActivityDate: string;
     accountCreatedAt: string;
     lastWeeklyReset: string;
+    mentorQuestionsUsed: number;
+    mentorWeeklyLimit: number;
+    lastMentorQuestionDate: string;
   };
   recentActivity: ActivityEvent[];
 }
@@ -92,7 +95,10 @@ export const userProgress: UserProgress = {
       const diff = d.getDate() - day + (day === 0 ? -6 : 1);
       d.setDate(diff);
       return d.toISOString().split('T')[0];
-    })()
+    })(),
+    mentorQuestionsUsed: 0,
+    mentorWeeklyLimit: 15,
+    lastMentorQuestionDate: ""
   },
   recentActivity: []
 };
