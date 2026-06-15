@@ -17,6 +17,14 @@ export interface QuestSubmission {
   validationResult?: QuestValidationResult;
 }
 
+export interface ActivityEvent {
+  type: 'quest_completed' | 'achievement_unlocked' | 'level_up' | 'boss_defeated' | 'daily_streak';
+  title: string;
+  description: string;
+  timestamp: string;
+  metadata?: Record<string, any>;
+}
+
 export interface UserProgress {
   profileCompleted: boolean;
   displayName: string;
@@ -34,7 +42,20 @@ export interface UserProgress {
   stats: {
     questsCompleted: number;
     bossesCompleted: number;
+    totalLoginDays: number;
+    currentStreak: number;
+    longestStreak: number;
+    totalStudyMinutes: number;
+    weeklyStudyMinutes: number;
+    weeklyXP: number;
+    weeklyQuestCount: number;
+    weeklyFocusSeries: [number, number, number, number, number, number, number];
+    lastLoginDate: string;
+    lastActivityDate: string;
+    accountCreatedAt: string;
+    lastWeeklyReset: string;
   };
+  recentActivity: ActivityEvent[];
 }
 
 export const userProgress: UserProgress = {
@@ -53,6 +74,25 @@ export const userProgress: UserProgress = {
   submissions: {},
   stats: {
     questsCompleted: 0,
-    bossesCompleted: 0
-  }
+    bossesCompleted: 0,
+    totalLoginDays: 1,
+    currentStreak: 1,
+    longestStreak: 1,
+    totalStudyMinutes: 0,
+    weeklyStudyMinutes: 0,
+    weeklyXP: 0,
+    weeklyQuestCount: 0,
+    weeklyFocusSeries: [0, 0, 0, 0, 0, 0, 0],
+    lastLoginDate: new Date().toISOString().split('T')[0],
+    lastActivityDate: new Date().toISOString(),
+    accountCreatedAt: new Date().toISOString(),
+    lastWeeklyReset: (() => {
+      const d = new Date();
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      d.setDate(diff);
+      return d.toISOString().split('T')[0];
+    })()
+  },
+  recentActivity: []
 };

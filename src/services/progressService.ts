@@ -184,6 +184,7 @@ export const progressService = {
       unlockedAchievements: finalUnlockedAchievements,
       submissions: { ...(activeProgress.submissions || {}) },
       stats: {
+        ...(activeProgress.stats || {}),
         questsCompleted: newCompletedQuests.length,
         bossesCompleted: newCompletedBossQuests.length
       }

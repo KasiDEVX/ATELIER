@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { Float, Stars } from '@react-three/drei'
+import * as THREE from 'three'
 import { 
   Hexagon, Triangle, Circle, Square, Octagon, Box, 
   ChevronRight, ChevronLeft, Lock, CheckCircle2, Trophy, Crown, Flame, Target,
@@ -19,6 +22,66 @@ const ARCHETYPES = [
   { id: 'the-explorer', label: 'The Explorer', icon: Octagon, desc: "Pioneer of Frontiers" },
   { id: 'the-forger', label: 'The Forger', icon: Box, desc: "Builder of Systems" }
 ]
+
+// ==========================================
+// 3D ARCHETYPE RENDERING COMPONENTS
+// ==========================================
+function Archetype3D({ avatarId }: { avatarId: string }) {
+  const meshRef = useRef<THREE.Mesh>(null)
+
+  useFrame((state, delta) => {
+    if (!meshRef.current) return
+    meshRef.current.rotation.y += delta * 0.4
+    meshRef.current.rotation.x += delta * 0.15
+  })
+
+  const renderGeometry = () => {
+    switch (avatarId) {
+      case 'the-architect':
+        return <cylinderGeometry args={[1.3, 1.3, 2.2, 6]} />
+      case 'the-sentinel':
+        return <tetrahedronGeometry args={[1.7, 0]} />
+      case 'the-scholar':
+        return <sphereGeometry args={[1.5, 24, 24]} />
+      case 'the-artisan':
+        return <boxGeometry args={[1.6, 1.6, 1.6]} />
+      case 'the-explorer':
+        return <dodecahedronGeometry args={[1.5, 0]} />
+      case 'the-forger':
+        return <torusKnotGeometry args={[1.0, 0.3, 48, 8]} />
+      default:
+        return <boxGeometry args={[1.5, 1.5, 1.5]} />
+    }
+  }
+
+  return (
+    <mesh ref={meshRef}>
+      {renderGeometry()}
+      <meshStandardMaterial 
+        color="#ffb84d"
+        emissive="#b37700"
+        emissiveIntensity={0.7}
+        roughness={0.15}
+        metalness={0.9}
+        wireframe={true}
+      />
+    </mesh>
+  )
+}
+
+function ArchetypeCanvas({ avatarId }: { avatarId: string }) {
+  return (
+    <div className="absolute inset-0 z-10 w-full h-full">
+      <Canvas camera={{ position: [0, 0, 5], fov: 40 }}>
+        <ambientLight intensity={0.6} />
+        <directionalLight position={[5, 5, 5]} intensity={1} />
+        <Float speed={3.5} rotationIntensity={0.2} floatIntensity={0.6}>
+          <Archetype3D avatarId={avatarId} />
+        </Float>
+      </Canvas>
+    </div>
+  )
+}
 
 const getRank = (level: number) => {
   if (level < 5) return 'Novice'
@@ -120,6 +183,11 @@ export function Profile({
         <div className="fixed inset-0 pointer-events-none z-0">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-paper-2),var(--color-paper))] opacity-80" />
           <div className="absolute top-0 left-0 right-0 h-96 bg-gradient-to-b from-[var(--color-accent-05)] to-transparent opacity-50" />
+          <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
+            <Canvas camera={{ position: [0, 0, 50], fov: 60 }}>
+              <Stars radius={100} depth={40} count={2000} speed={0.5} fade />
+            </Canvas>
+          </div>
           <motion.div style={{ y: yParallax, opacity: opacityFade }} className="absolute -top-32 -right-32 text-[var(--color-accent-05)]">
             <ArchIcon size={600} strokeWidth={0.5} />
           </motion.div>
@@ -139,9 +207,9 @@ export function Profile({
 
               <div className="flex flex-col md:flex-row items-center md:items-start gap-8 relative z-10">
                 <div className="relative shrink-0 mt-8 md:mt-0">
-                  <div className="size-32 rounded-2xl bg-[var(--color-paper-3)] border border-[var(--color-rule)] flex items-center justify-center shadow-[0_0_40px_var(--color-accent-10)] overflow-hidden">
+                  <div className="size-32 rounded-2xl bg-[var(--color-paper-3)] border border-[var(--color-rule)] flex items-center justify-center shadow-[0_0_40px_var(--color-accent-10)] overflow-hidden relative">
                     <div className="absolute inset-0 bg-gradient-to-br from-[var(--color-accent-10)] to-transparent" />
-                    <ArchIcon size={64} className="text-[var(--color-accent)] relative z-10 drop-shadow-[0_0_10px_var(--color-accent)]" />
+                    <ArchetypeCanvas avatarId={userProgress.avatarId} />
                   </div>
                 </div>
 
@@ -525,6 +593,16 @@ function EditProfilePanel({ isOpen, userProgress, onClose, onSave }: any) {
           </button>
         </div>
         <div className="p-6 flex-1 overflow-y-auto space-y-6">
+          {/* 3D Preview Card */}
+          <div className="h-44 bg-[var(--color-paper-3)] border border-[var(--color-rule)] rounded-xl relative overflow-hidden flex items-center justify-center shadow-inner">
+            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(var(--color-rule)_1px,transparent_1px)] [background-size:16px_16px] z-0" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-paper)] to-transparent z-10 pointer-events-none" />
+            <div className="absolute top-3 left-4 mono text-[10px] uppercase tracking-[0.25em] text-[var(--color-ink-3)] z-20">
+              Archetype Matrix
+            </div>
+            <ArchetypeCanvas avatarId={avatarId} />
+          </div>
+
           <div className="space-y-3">
             <label className="mono text-[var(--text-xs)] uppercase tracking-[0.2em] text-[var(--color-ink-3)]">Display Name</label>
             <input 

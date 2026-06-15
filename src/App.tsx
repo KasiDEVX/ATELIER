@@ -12,6 +12,7 @@ import { useProgress } from './hooks/useProgress'
 import { getQuestById, learningPath } from './data/learningPath'
 import { LevelUpModal } from './components/LevelUpModal'
 import { ValidationSandbox } from './pages/ValidationSandbox'
+import { useActivityTracker } from './hooks/useActivityTracker'
 import { LandingPage } from './pages/LandingPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { isDeveloper } from './utils/developerAccess'
@@ -20,6 +21,10 @@ import { DeveloperMode } from './pages/DeveloperMode'
 function AppContent() {
   const { user, loading } = useAuth()
   const progress = useProgress(user)
+  
+  // Track user activity globally
+  useActivityTracker(progress.userProgress, progress.updateProfile)
+
   const [currentPage, setCurrentPage] = useState('Dashboard')
   const [selectedQuestId, setSelectedQuestId] = useState(progress.userProgress.activeQuest)
   

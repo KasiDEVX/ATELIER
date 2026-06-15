@@ -89,13 +89,29 @@ function safelyInitializeProgressFields(data: any): UserProgress {
     completedBossQuests,
     unlockedAchievements: Array.isArray(data.unlockedAchievements) ? data.unlockedAchievements : [],
     submissions: data.submissions && typeof data.submissions === 'object' ? data.submissions : {},
-    stats: data.stats && typeof data.stats === 'object' ? {
-      questsCompleted: typeof data.stats.questsCompleted === 'number' ? data.stats.questsCompleted : completedQuests.length,
-      bossesCompleted: typeof data.stats.bossesCompleted === 'number' ? data.stats.bossesCompleted : completedBossQuests.length
-    } : {
-      questsCompleted: completedQuests.length,
-      bossesCompleted: completedBossQuests.length
-    }
+    stats: {
+      questsCompleted: data.stats && typeof data.stats.questsCompleted === 'number' ? data.stats.questsCompleted : completedQuests.length,
+      bossesCompleted: data.stats && typeof data.stats.bossesCompleted === 'number' ? data.stats.bossesCompleted : completedBossQuests.length,
+      totalLoginDays: data.stats && typeof data.stats.totalLoginDays === 'number' ? data.stats.totalLoginDays : 1,
+      currentStreak: data.stats && typeof data.stats.currentStreak === 'number' ? data.stats.currentStreak : 1,
+      longestStreak: data.stats && typeof data.stats.longestStreak === 'number' ? data.stats.longestStreak : 1,
+      totalStudyMinutes: data.stats && typeof data.stats.totalStudyMinutes === 'number' ? data.stats.totalStudyMinutes : 0,
+      weeklyStudyMinutes: data.stats && typeof data.stats.weeklyStudyMinutes === 'number' ? data.stats.weeklyStudyMinutes : 0,
+      weeklyXP: data.stats && typeof data.stats.weeklyXP === 'number' ? data.stats.weeklyXP : 0,
+      weeklyQuestCount: data.stats && typeof data.stats.weeklyQuestCount === 'number' ? data.stats.weeklyQuestCount : 0,
+      weeklyFocusSeries: data.stats && Array.isArray(data.stats.weeklyFocusSeries) ? data.stats.weeklyFocusSeries : [0, 0, 0, 0, 0, 0, 0],
+      lastLoginDate: data.stats && typeof data.stats.lastLoginDate === 'string' ? data.stats.lastLoginDate : new Date().toISOString().split('T')[0],
+      lastActivityDate: data.stats && typeof data.stats.lastActivityDate === 'string' ? data.stats.lastActivityDate : new Date().toISOString(),
+      accountCreatedAt: data.stats && typeof data.stats.accountCreatedAt === 'string' ? data.stats.accountCreatedAt : new Date().toISOString(),
+      lastWeeklyReset: data.stats && typeof data.stats.lastWeeklyReset === 'string' ? data.stats.lastWeeklyReset : (() => {
+        const d = new Date();
+        const day = d.getDay();
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+        d.setDate(diff);
+        return d.toISOString().split('T')[0];
+      })()
+    },
+    recentActivity: Array.isArray(data.recentActivity) ? data.recentActivity : []
   };
 }
 

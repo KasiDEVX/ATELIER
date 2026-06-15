@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { UserProgress } from '../data/userProgress'
+import { UserProgress, userProgress as defaultProgress } from '../data/userProgress'
 import { achievements, getDisplayData } from '../data/achievements'
 import { AchievementCard } from '../components/AchievementCard'
 import { Crystal3D } from '../components/Crystal3D'
@@ -27,22 +27,7 @@ interface AchievementsProps {
 
 export function Achievements({ userProgress }: AchievementsProps) {
   // Safe fallback to default if userProgress is undefined (e.g. initial render or preview)
-  const activeProgress: UserProgress = userProgress || {
-    profileCompleted: false,
-    displayName: "",
-    playerTag: "",
-    avatarId: "the-architect",
-    chosenPath: "Frontend Development",
-    level: 1,
-    xp: 0,
-    activeQuest: "",
-    completedQuests: [],
-    unlockedQuestlines: [],
-    completedBossQuests: [],
-    unlockedAchievements: [],
-    submissions: {},
-    stats: { questsCompleted: 0, bossesCompleted: 0 }
-  };
+  const activeProgress: UserProgress = userProgress || defaultProgress;
 
   // Build completedCategories dynamically using safe map
   const completedCategories: string[] = [];

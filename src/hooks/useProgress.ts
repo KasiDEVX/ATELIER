@@ -107,7 +107,7 @@ export function useProgress(authUser?: User | null) {
     userProgress: userProgressState,
     level,
     xp,
-    streak: 12,
+    streak: userProgressState.stats.currentStreak,
     xpProgressPercent,
     questStarted,
     setQuestStarted,
@@ -121,9 +121,9 @@ export function useProgress(authUser?: User | null) {
     completeOnboarding,
     updateProfile,
     syncing,
-    focusSeries: [42, 28, 55, 38, 64, 22, 48],
+    focusSeries: userProgressState.stats.weeklyFocusSeries,
     weeklyTarget: 360,
-    focusMinutes: 297,
+    focusMinutes: userProgressState.stats.weeklyStudyMinutes,
     questsCleared: userProgressState.stats.questsCompleted + userProgressState.stats.bossesCompleted,
   }
 }
