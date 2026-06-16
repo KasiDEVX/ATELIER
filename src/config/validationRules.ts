@@ -45,6 +45,13 @@ const htmlRules: ValidationRule[] = [
     severity: 'required',
     tags: ['structure', 'encoding'],
   },
+  {
+    id: 'html-minimum-unique-words',
+    description: 'HTML text content contains at least 15 unique words (excluding markup)',
+    category: 'html',
+    severity: 'required',
+    tags: ['quality', 'content'],
+  },
 
   // Forms
   {
@@ -388,6 +395,69 @@ const htmlRules: ValidationRule[] = [
     category: 'html',
     severity: 'required',
     tags: ['interactive', 'semantics'],
+  },
+  {
+    id: 'html-details-count-2',
+    description: 'Page contains at least two <details> disclosure elements',
+    category: 'html',
+    severity: 'required',
+    tags: ['interactive', 'semantics'],
+  },
+  {
+    id: 'html-summary-count-2',
+    description: 'Page contains at least two <summary> heading elements',
+    category: 'html',
+    severity: 'required',
+    tags: ['interactive', 'semantics'],
+  },
+  {
+    id: 'html-text-length-100',
+    description: 'Page contains at least 100 characters of text content',
+    category: 'html',
+    severity: 'required',
+    tags: ['interactive', 'semantics'],
+  },
+  {
+    id: 'html-details-contains-summary',
+    description: '<summary> element is nested inside a <details> element',
+    category: 'html',
+    severity: 'required',
+    tags: ['interactive', 'semantics'],
+  },
+  {
+    id: 'html-nav-contains-links',
+    description: '<nav> element contains at least 5 links',
+    category: 'html',
+    severity: 'required',
+    tags: ['semantics', 'structure'],
+  },
+  {
+    id: 'html-fieldset-contains-legend',
+    description: '<fieldset> element contains a nested <legend> element',
+    category: 'html',
+    severity: 'required',
+    tags: ['forms', 'accessibility'],
+  },
+  {
+    id: 'html-video-contains-track',
+    description: '<video> element contains a nested <track> element for subtitles/captions',
+    category: 'html',
+    severity: 'required',
+    tags: ['multimedia', 'accessibility'],
+  },
+  {
+    id: 'html-picture-contains-source',
+    description: '<picture> element contains nested <source> elements',
+    category: 'html',
+    severity: 'required',
+    tags: ['multimedia', 'responsive'],
+  },
+  {
+    id: 'html-head-and-body-order',
+    description: '<head> element is defined before <body> element inside <html>',
+    category: 'html',
+    severity: 'required',
+    tags: ['structure', 'fundamentals'],
   },
   {
     id: 'contains-dialog-tag',

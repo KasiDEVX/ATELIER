@@ -291,6 +291,62 @@ export interface ValidationContext {
 }
 
 
+// ── Validation Profiles ──────────────────────────────────────────────────────
+
+export type ValidationProfileId =
+  // HTML
+  | 'htmlDocumentChallenge'
+  | 'navigationChallenge'
+  | 'tableChallenge'
+  | 'formChallenge'
+  | 'semanticPageChallenge'
+  | 'mediaEmbedChallenge'
+  | 'ariaChallenge'
+  | 'nativeInteractiveChallenge'
+  | 'seoMetaChallenge'
+  | 'accordionChallenge'
+  // CSS
+  | 'cssTokensChallenge'
+  | 'cssCardChallenge'
+  | 'flexboxLayoutChallenge'
+  | 'cssGridChallenge'
+  | 'cssAnimationChallenge'
+  | 'responsiveLayoutChallenge'
+  | 'cssAdvancedTokensChallenge'
+  | 'scrollDrivenChallenge'
+  | 'typographyChallenge'
+  // JS
+  | 'jsVariablesChallenge'
+  | 'domManipulationChallenge'
+  | 'arrayMethodsChallenge'
+  | 'asyncFetchChallenge'
+  | 'closureChallenge'
+  | 'eventDelegationChallenge'
+  | 'esModuleChallenge'
+  | 'jsPerformanceChallenge'
+  | 'localStorageChallenge'
+  // React
+  | 'reactComponentChallenge'
+  | 'reactFormChallenge'
+  | 'reactEffectChallenge'
+  | 'reactContextChallenge'
+  | 'reactStateManagementChallenge'
+  | 'reactQueryChallenge'
+  | 'reactTestChallenge'
+  | 'reactPerformanceChallenge'
+  // Bosses
+  | 'htmlBossChallenge'
+  | 'cssBossChallenge'
+  | 'jsBossChallenge'
+  | 'reactBossChallenge';
+
+export interface ValidationProfile {
+  id: ValidationProfileId;
+  description: string;
+  objectives: ObjectiveValidationConfig[];
+}
+
+
 // ── Validated Objective ──────────────────────────────────────────────────────
 // Extended Objective interface for use in quest definitions.
 // Augments the base Objective with an optional validation config.
@@ -302,3 +358,4 @@ export interface ValidatedObjective {
   /** Validation strategy for this objective. Defaults to 'manual' if omitted. */
   validation?: ObjectiveValidationConfig;
 }
+

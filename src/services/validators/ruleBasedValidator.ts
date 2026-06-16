@@ -162,6 +162,76 @@ function createCountEvaluator(
   };
 }
 
+function createNavContainsLinksEvaluator(ruleId: string, minCount: number): RuleEvaluator {
+  return (html: string): RuleEvidence => {
+    const now = new Date().toISOString();
+    const navMatch = /<nav[\s\S]*?>([\s\S]*?)<\/nav>/i.exec(html);
+    if (!navMatch) {
+      return {
+        kind: 'rule',
+        collectedAt: now,
+        ruleId,
+        passed: false,
+        snippet: 'No <nav> element found',
+      };
+    }
+    const navContent = navMatch[1];
+    const linkMatches = navContent.match(/<a\s/gi);
+    const count = linkMatches ? linkMatches.length : 0;
+    if (count >= minCount) {
+      return {
+        kind: 'rule',
+        collectedAt: now,
+        ruleId,
+        passed: true,
+        snippet: `<nav> contains ${count} links (need ${minCount})`,
+      };
+    }
+    return {
+      kind: 'rule',
+      collectedAt: now,
+      ruleId,
+      passed: false,
+      snippet: `<nav> contains only ${count} links (need ${minCount})`,
+    };
+  };
+}
+
+function createUniqueWordsEvaluator(ruleId: string, minCount: number): RuleEvaluator {
+  return (html: string): RuleEvidence => {
+    const now = new Date().toISOString();
+    
+    // Remove scripts, styles, and HTML tags to get plain text
+    let plainText = html
+      .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ');
+      
+    // Match alphabetical words of length >= 3
+    const words = plainText.toLowerCase().match(/\b[a-z]{3,}\b/g) || [];
+    const uniqueWords = new Set(words);
+    const count = uniqueWords.size;
+    
+    if (count >= minCount) {
+      return {
+        kind: 'rule',
+        collectedAt: now,
+        ruleId,
+        passed: true,
+        snippet: `Found ${count} unique word(s) (need ${minCount})`,
+      };
+    }
+    
+    return {
+      kind: 'rule',
+      collectedAt: now,
+      ruleId,
+      passed: false,
+      snippet: `Low content quality: only ${count} unique words found (need ${minCount}). Please write meaningful descriptions instead of repeating words.`,
+    };
+  };
+}
+
 // ── Evaluator Registry ───────────────────────────────────────────────────────
 // Maps rule IDs → evaluator functions.  Organised by category.
 // Only rules with registered evaluators can be executed.
@@ -192,6 +262,16 @@ const evaluators: Record<string, RuleEvaluator> = {
   'contains-picture-tag':     createTagEvaluator('contains-picture-tag', 'picture'),
   'contains-section-tag':     createTagEvaluator('contains-section-tag', 'section'),
   'contains-summary-tag':     createTagEvaluator('contains-summary-tag', 'summary'),
+  'html-details-count-2':     createCountEvaluator('html-details-count-2', /<details(\s|>|\/>)/gi, 2, 'Fewer than 2 <details> tags found'),
+  'html-summary-count-2':     createCountEvaluator('html-summary-count-2', /<summary(\s|>|\/>)/gi, 2, 'Fewer than 2 <summary> tags found'),
+  'html-text-length-100':     createPatternEvaluator('html-text-length-100', /[\s\S]{100,}/, 'Source code is less than 100 characters long'),
+  'html-details-contains-summary': createPatternEvaluator('html-details-contains-summary', /<details[\s\S]*?<summary[\s\S]*?<\/details>/i, 'No <details> element containing <summary> found'),
+  'html-nav-contains-links':         createNavContainsLinksEvaluator('html-nav-contains-links', 5),
+  'html-fieldset-contains-legend':   createPatternEvaluator('html-fieldset-contains-legend', /<fieldset[\s\S]*?<legend[\s\S]*?<\/fieldset>/i, 'No <legend> element nested inside <fieldset> found'),
+  'html-video-contains-track':       createPatternEvaluator('html-video-contains-track', /<video[\s\S]*?<track[\s\S]*?<\/video>/i, 'No <track> element nested inside <video> found'),
+  'html-picture-contains-source':     createPatternEvaluator('html-picture-contains-source', /<picture[\s\S]*?<source[\s\S]*?<\/picture>/i, 'No <source> element nested inside <picture> found'),
+  'html-head-and-body-order':        createPatternEvaluator('html-head-and-body-order', /<head[\s\S]*?<\/head>[\s\S]*?<body[\s\S]*?<\/body>/i, '<head> must appear before <body> inside <html>'),
+  'html-minimum-unique-words':       createUniqueWordsEvaluator('html-minimum-unique-words', 15),
   'contains-tbody-tag':       createTagEvaluator('contains-tbody-tag', 'tbody'),
   'contains-tfoot-tag':       createTagEvaluator('contains-tfoot-tag', 'tfoot'),
   'contains-thead-tag':       createTagEvaluator('contains-thead-tag', 'thead'),

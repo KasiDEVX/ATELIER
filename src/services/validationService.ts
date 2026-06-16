@@ -25,6 +25,8 @@ import type {
   ObjectiveValidationConfig,
   ValidatedObjective,
 } from '../types/validation';
+import { getQuestById } from '../data/learningPath';
+import { getProfileById } from '../config/validationProfiles';
 
 
 // ── ValidatorStrategy Interface ──────────────────────────────────────────────
@@ -180,6 +182,32 @@ import { ruleBasedValidator } from './validators/ruleBasedValidator';
  * Routes objectives to registered validator strategies.
  * Ships with stub validators — swap in real ones as they are built.
  */
+// ── Anti-Copy-Paste & Placeholder Helpers ────────────────────────────────────
+
+const PLACEHOLDERS = [
+  'hero-lg.webp',
+  'hero-md.webp',
+  'hero-sm.webp',
+  'hero-sm.jpg',
+  'thumbnail.jpg',
+  'video.webm',
+  'video.mp4',
+  'captions.vtt',
+  'podcast.ogg',
+  'podcast.mp3',
+];
+
+function normalizeCode(code: string): string {
+  return code
+    .toLowerCase()
+    .replace(/<!--[\s\S]*?-->/g, '') // Remove HTML comments
+    .replace(/\/\*[\s\S]*?\*\//g, '') // Remove CSS/JS multiline comments
+    .replace(/\/\/.*/g, '') // Remove JS single line comments
+    .replace(/\s+/g, '') // Remove all whitespace
+    .replace(/["`]/g, "'") // Normalize quotes
+    .replace(/\/>/g, '>'); // Normalize self-closing tags
+}
+
 export class ValidationService implements IValidationService {
   private validators: Map<ValidationType, ValidatorStrategy> = new Map();
 
@@ -203,7 +231,84 @@ export class ValidationService implements IValidationService {
     objective: ValidatedObjective,
     context: ValidationContext
   ): Promise<ObjectiveValidationResult> {
-    const config = objective.validation || { type: 'manual' as const };
+    let config = objective.validation;
+
+    // Resolve profile validation if not defined inline
+    if (!config) {
+      const quest = getQuestById(context.questId);
+      if (quest && quest.validationProfile) {
+        const profile = getProfileById(quest.validationProfile);
+        if (profile) {
+          const index = quest.objectives.findIndex(o => o.id === objective.id);
+          if (index !== -1 && profile.objectives[index]) {
+            config = profile.objectives[index];
+          }
+        }
+      }
+    }
+
+    config = config || { type: 'manual' as const };
+
+    // Option 1: Exact Hint Copy Guard
+    const objWithHint = objective as any;
+    if (objWithHint.hint && typeof objWithHint.hint.code === 'string') {
+      const hintCode = objWithHint.hint.code;
+      if (hintCode.trim().length >= 40) {
+        const normalizedHint = normalizeCode(hintCode);
+        const combinedSource = Object.values(context.sourceContent || {}).join('\n');
+        const normalizedSource = normalizeCode(combinedSource);
+
+        if (normalizedSource.includes(normalizedHint)) {
+          return {
+            objectiveId: objective.id,
+            verdict: 'fail',
+            validationType: config.type,
+            ruleResults: { 'anti-copy-paste': false },
+            passed: false,
+            score: 0,
+            evidence: [
+              {
+                kind: 'rule',
+                collectedAt: new Date().toISOString(),
+                ruleId: 'anti-copy-paste',
+                passed: false,
+                snippet: 'Exact copy of the hint code detected. Please customize the filenames, text, and structure for your project.',
+              },
+            ],
+            validatedAt: new Date().toISOString(),
+          };
+        }
+      }
+    }
+
+    // Option 2: Placeholder Asset Detection
+    if (config.type === 'rule-based' || config.type === 'hybrid') {
+      const combinedSource = Object.values(context.sourceContent || {}).join('\n');
+      const foundPlaceholders = PLACEHOLDERS.filter(placeholder =>
+        combinedSource.toLowerCase().includes(placeholder.toLowerCase())
+      );
+      if (foundPlaceholders.length > 0) {
+        return {
+          objectiveId: objective.id,
+          verdict: 'fail',
+          validationType: config.type,
+          ruleResults: { 'placeholder-detection': false },
+          passed: false,
+          score: 0,
+          evidence: [
+            {
+              kind: 'rule',
+              collectedAt: new Date().toISOString(),
+              ruleId: 'placeholder-detection',
+              passed: false,
+              snippet: `Placeholder asset(s) detected: ${foundPlaceholders.join(', ')}. Please use your own assets.`,
+            },
+          ],
+          validatedAt: new Date().toISOString(),
+        };
+      }
+    }
+
     const validator = this.getValidator(config.type);
 
     if (!validator) {
@@ -244,7 +349,7 @@ export class ValidationService implements IValidationService {
   }
 
   canComplete(result: QuestValidationResult): boolean {
-    return result.overallVerdict === 'pass';
+    return result.overallVerdict === 'pass' || result.overallVerdict === 'needs-review';
   }
 }
 

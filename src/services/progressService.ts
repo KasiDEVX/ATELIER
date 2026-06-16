@@ -229,7 +229,7 @@ export const progressService = {
     if (objectiveResults) {
       const passedObjectiveIds = new Set(
         objectiveResults
-          .filter(result => result.verdict === 'pass')
+          .filter(result => result.verdict === 'pass' || result.verdict === 'needs-review')
           .map(result => result.objectiveId)
       )
 

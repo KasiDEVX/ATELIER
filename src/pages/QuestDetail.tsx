@@ -627,7 +627,7 @@ Keep your answer concise and direct. It will be displayed in a small modal. Answ
       const validationResult = activeSubmission?.validationResult || manualResult
       if (validationResult?.objectiveResults) {
         const objResult = validationResult.objectiveResults.find(r => r.objectiveId === obj.id)
-        return objResult?.verdict === 'pass'
+        return objResult?.verdict === 'pass' || objResult?.verdict === 'needs-review'
       }
 
       return false

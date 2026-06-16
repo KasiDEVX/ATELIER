@@ -1,4 +1,4 @@
-import type { ObjectiveValidationConfig } from '../types/validation';
+import type { ObjectiveValidationConfig, ValidationProfileId } from '../types/validation';
 
 export type Difficulty = "Novice" | "Apprentice" | "Journeyman" | "Expert" | "Boss";
 
@@ -25,6 +25,7 @@ export interface Quest {
   xpReward: number;
   estimatedTime: string;
   isBossQuest?: boolean;
+  validationProfile?: ValidationProfileId;
 }
 
 export interface QuestSection {
@@ -39,6 +40,7 @@ export interface QuestSection {
 const htmlQuests: Quest[] = [
   {
     id: "html-01",
+    validationProfile: "htmlDocumentChallenge",
     title: "The First Page",
     description:
       "Every great journey starts with a single tag. Build your very first HTML page from scratch and understand the fundamental skeleton of the web.",
@@ -55,7 +57,6 @@ const htmlQuests: Quest[] = [
 </html>`,
           commonMistake: 'Forgetting lang="en" on <html> is one of the most common oversights — it\'s required for screen readers and SEO.',
         },
-        validation: { type: 'rule-based', rules: ['contains-doctype', 'contains-html-tag', 'contains-head-tag', 'contains-body-tag'] }
       },
       {
         id: "html-01-o2",
@@ -69,7 +70,6 @@ const htmlQuests: Quest[] = [
 </head>`,
           commonMistake: 'Placing <meta charset> anywhere other than the very first line of <head> can cause garbled characters on some browsers.',
         },
-        validation: { type: 'rule-based', rules: ['contains-title-tag', 'contains-meta-tag'] }
       },
       {
         id: "html-01-o3",
@@ -81,7 +81,6 @@ const htmlQuests: Quest[] = [
 <img src="cat.jpg" alt="A tabby cat sitting on a windowsill">`,
           commonMistake: 'An empty alt="" is valid only for decorative images. Content images must have meaningful, descriptive alt text.',
         },
-        validation: { type: 'rule-based', rules: ['contains-heading-tag', 'contains-p-tag', 'contains-img-with-alt'] }
       },
     ],
     difficulty: "Novice",
@@ -90,6 +89,7 @@ const htmlQuests: Quest[] = [
   },
   {
     id: "html-02",
+    validationProfile: "navigationChallenge",
     title: "The Navigator's Map",
     description:
       "Build a semantic navigation structure that guides users through multiple pages. Master the art of links, anchors, and nav landmarks.",
@@ -108,7 +108,6 @@ const htmlQuests: Quest[] = [
 </nav>`,
           commonMistake: 'Using <div class="nav"> instead of <nav> loses the landmark role — always prefer the semantic element.',
         },
-        validation: { type: 'rule-based', rules: ['contains-nav-tag', 'contains-min-5-anchor-tags'] }
       },
       {
         id: "html-02-o2",
@@ -122,7 +121,6 @@ const htmlQuests: Quest[] = [
 </section>`,
           commonMistake: 'The id on the target element must match exactly — IDs are case-sensitive.',
         },
-        validation: { type: 'rule-based', rules: ['contains-hash-href-anchor'] }
       },
       {
         id: "html-02-o3",
@@ -132,7 +130,6 @@ const htmlQuests: Quest[] = [
           code: '<a href="https://example.com" target="_blank" rel="noopener noreferrer">Visit Example</a>',
           commonMistake: 'Omitting rel="noopener" is a known security risk — the opened page can redirect your page via window.opener.location.',
         },
-        validation: { type: 'rule-based', rules: ['contains-noopener-noreferrer'] }
       },
     ],
     difficulty: "Novice",
@@ -141,6 +138,7 @@ const htmlQuests: Quest[] = [
   },
   {
     id: "html-03",
+    validationProfile: "tableChallenge",
     title: "The Table of Elements",
     description:
       "Data lives in tables. Build a structured, accessible HTML table that displays meaningful information with headers, footers, and spanning cells.",
@@ -157,7 +155,6 @@ const htmlQuests: Quest[] = [
 </table>`,
           commonMistake: 'Skipping <tbody> forces the browser to infer it — always be explicit to avoid cross-browser rendering bugs.',
         },
-        validation: { type: 'rule-based', rules: ['contains-thead-tag', 'contains-tbody-tag', 'contains-tfoot-tag'] }
       },
       {
         id: "html-03-o2",
@@ -178,7 +175,6 @@ const htmlQuests: Quest[] = [
 </tbody>`,
           commonMistake: 'Using <td> instead of <th> for header cells loses the bold styling and the semantic meaning for accessibility.',
         },
-        validation: { type: 'rule-based', rules: ['contains-th-scope-col', 'contains-th-scope-row'] }
       },
       {
         id: "html-03-o3",
@@ -194,7 +190,6 @@ const htmlQuests: Quest[] = [
 </tr>`,
           commonMistake: 'When you span cells, you must remove the cells they replace from subsequent rows or you will get misaligned columns.',
         },
-        validation: { type: 'rule-based', rules: ['contains-colspan-attr', 'contains-rowspan-attr'] }
       },
     ],
     difficulty: "Novice",
@@ -203,6 +198,7 @@ const htmlQuests: Quest[] = [
   },
   {
     id: "html-04",
+    validationProfile: "formChallenge",
     title: "The Form Wizard",
     description:
       "Forms are the gateways of the web. Build a complete multi-field form with validation attributes, fieldsets, and accessible labels.",
@@ -223,7 +219,6 @@ const htmlQuests: Quest[] = [
 </form>`,
           commonMistake: 'Using type="text" for email or password skips browser validation and the right mobile keyboard layout.',
         },
-        validation: { type: 'rule-based', rules: ['contains-form-tag'] }
       },
       {
         id: "html-04-o2",
@@ -234,7 +229,6 @@ const htmlQuests: Quest[] = [
 <input type="text" id="username" name="username">`,
           commonMistake: 'Wrapping the input inside the label is an alternative, but explicit for/id is more robust across all assistive tech.',
         },
-        validation: { type: 'rule-based', rules: ['contains-label-tag'] }
       },
       {
         id: "html-04-o3",
@@ -246,7 +240,6 @@ const htmlQuests: Quest[] = [
 <input type="text" name="zip" pattern="[0-9]{5}" title="5-digit zip code">`,
           commonMistake: 'pattern only validates when the field has a value — combine it with required if the field is mandatory.',
         },
-        validation: { type: 'manual' }
       },
       {
         id: "html-04-o4",
@@ -262,7 +255,6 @@ const htmlQuests: Quest[] = [
 </fieldset>`,
           commonMistake: 'Do not use <fieldset> purely for visual borders — it carries semantic meaning and should group logically related controls.',
         },
-        validation: { type: 'rule-based', rules: ['contains-fieldset', 'contains-legend'] }
       },
     ],
     difficulty: "Apprentice",
@@ -271,6 +263,7 @@ const htmlQuests: Quest[] = [
   },
   {
     id: "html-05",
+    validationProfile: "semanticPageChallenge",
     title: "Semantic Architect",
     description:
       "Ditch the <div> soup. Redesign a page to use proper HTML5 semantic elements that communicate meaning to browsers, search engines, and assistive tech.",
@@ -290,7 +283,6 @@ const htmlQuests: Quest[] = [
 </body>`,
           commonMistake: 'A page should have only one <main> element. Multiple <header> and <footer> elements are fine — each section can have its own.',
         },
-        validation: { type: 'rule-based', rules: ['contains-header-tag', 'contains-main-tag', 'contains-footer-tag', 'contains-article-tag', 'contains-section-tag', 'contains-aside-tag'] }
       },
       {
         id: "html-05-o2",
@@ -301,7 +293,6 @@ const htmlQuests: Quest[] = [
 npx html-validate index.html`,
           commonMistake: 'Validation errors are often caused by missing closing tags, incorrectly nested elements, or duplicate IDs.',
         },
-        validation: { type: 'manual' }
       },
       {
         id: "html-05-o3",
@@ -312,7 +303,6 @@ npx html-validate index.html`,
 <p>Opens at <time datetime="09:00">9 AM</time></p>`,
           commonMistake: 'Without datetime, the <time> element loses its machine-readable value — always include it even if the content already looks like a date.',
         },
-        validation: { type: 'rule-based', rules: ['contains-time-tag', 'contains-datetime-attr'] }
       },
       {
         id: "html-05-o4",
@@ -325,7 +315,6 @@ npx html-validate index.html`,
 </figure>`,
           commonMistake: 'alt and <figcaption> serve different purposes — alt is the fallback for screen readers, figcaption is a visible caption for all users.',
         },
-        validation: { type: 'rule-based', rules: ['contains-figure-tag', 'contains-figcaption-tag'] }
       },
     ],
     difficulty: "Apprentice",
@@ -334,6 +323,7 @@ npx html-validate index.html`,
   },
   {
     id: "html-06",
+    validationProfile: "mediaEmbedChallenge",
     title: "The Media Vault",
     description:
       "Bring pages to life with responsive images, video, and audio. Master the <picture> element, srcset, and native media controls.",
@@ -351,7 +341,6 @@ npx html-validate index.html`,
 </picture>`,
           commonMistake: 'The browser picks the first <source> that matches, so order from most specific to least specific.',
         },
-        validation: { type: 'rule-based', rules: ['contains-picture-tag', 'contains-min-3-source-tags', 'contains-webp-source'] }
       },
       {
         id: "html-06-o2",
@@ -366,7 +355,6 @@ npx html-validate index.html`,
 </video>`,
           commonMistake: 'Omitting captions makes video inaccessible to deaf users and often fails WCAG 2.1 AA compliance.',
         },
-        validation: { type: 'rule-based', rules: ['contains-video-tag', 'contains-poster-attr', 'contains-track-tag'] }
       },
       {
         id: "html-06-o3",
@@ -380,7 +368,6 @@ npx html-validate index.html`,
 </audio>`,
           commonMistake: 'Adding autoplay without muted violates browser autoplay policies and will often be silently blocked.',
         },
-        validation: { type: 'rule-based', rules: ['contains-audio-tag', 'contains-controls-attr'] }
       },
     ],
     difficulty: "Apprentice",
@@ -389,6 +376,7 @@ npx html-validate index.html`,
   },
   {
     id: "html-07",
+    validationProfile: "ariaChallenge",
     title: "Accessibility Champion",
     description:
       "Make the web usable for everyone. Audit and upgrade a page to meet WCAG 2.1 AA standards using ARIA roles, live regions, and skip links.",
@@ -406,7 +394,6 @@ npx html-validate index.html`,
 <main id="main-content">...</main>`,
           commonMistake: 'Hiding the skip link with display:none removes it from the tab order entirely — use a negative position offset instead.',
         },
-        validation: { type: 'rule-based', rules: ['contains-skip-link'] }
       },
       {
         id: "html-07-o2",
@@ -418,7 +405,6 @@ npx html-validate index.html`,
 </button>`,
           commonMistake: 'aria-label overrides visible text for screen readers — make sure it is accurate, concise, and matches user intent.',
         },
-        validation: { type: 'rule-based', rules: ['contains-aria-role', 'contains-aria-label'] }
       },
       {
         id: "html-07-o3",
@@ -432,7 +418,6 @@ axe.run().then(r => console.log(r.violations))
 npx axe http://localhost:3000`,
           commonMistake: 'Passing automated checks does not guarantee accessibility — also test manually with a keyboard and screen reader.',
         },
-        validation: { type: 'manual' }
       },
       {
         id: "html-07-o4",
@@ -447,7 +432,6 @@ npx axe http://localhost:3000`,
 statusEl.textContent = "Form submitted successfully!";`,
           commonMistake: 'Do not use aria-live="assertive" unless the update is truly urgent — it interrupts the user mid-sentence.',
         },
-        validation: { type: 'rule-based', rules: ['contains-aria-live'] }
       },
     ],
     difficulty: "Journeyman",
@@ -456,6 +440,7 @@ statusEl.textContent = "Form submitted successfully!";`,
   },
   {
     id: "html-08",
+    validationProfile: "seoMetaChallenge",
     title: "SEO Spellbook",
     description:
       "Craft HTML that search engines love. Add meta tags, Open Graph, structured data (JSON-LD), and canonical URLs to a real page.",
@@ -471,7 +456,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 <meta name="robots" content="index, follow">`,
           commonMistake: 'Descriptions over 160 characters are truncated by search engines — keep them punchy and descriptive.',
         },
-        validation: { type: 'rule-based', rules: ['contains-meta-description', 'contains-meta-viewport', 'contains-meta-charset', 'contains-meta-robots'] }
       },
       {
         id: "html-08-o2",
@@ -485,7 +469,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 <meta name="twitter:card" content="summary_large_image">`,
           commonMistake: 'og:image should be at least 1200x630px — smaller images may be ignored or displayed poorly when shared.',
         },
-        validation: { type: 'rule-based', rules: ['contains-og-meta-tags', 'contains-twitter-meta-tags'] }
       },
       {
         id: "html-08-o3",
@@ -503,7 +486,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 </script>`,
           commonMistake: 'Validate your JSON-LD at schema.org/validator — a single typo breaks the whole block.',
         },
-        validation: { type: 'rule-based', rules: ['contains-json-ld-script'] }
       },
       {
         id: "html-08-o4",
@@ -514,7 +496,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 <link rel="sitemap" type="application/xml" href="/sitemap.xml">`,
           commonMistake: 'Always use absolute URLs in canonical and sitemap link tags — relative URLs can be misinterpreted.',
         },
-        validation: { type: 'rule-based', rules: ['contains-canonical-link', 'contains-sitemap-link'] }
       },
     ],
     difficulty: "Journeyman",
@@ -523,6 +504,7 @@ statusEl.textContent = "Form submitted successfully!";`,
   },
   {
     id: "html-09",
+    validationProfile: "nativeInteractiveChallenge",
     title: "The Interactive Widget Workshop",
     description:
       "HTML5 ships with powerful interactive elements. Build an accordion, a disclosure widget, and a dialog using only <details>, <summary>, and <dialog> — no JS required.",
@@ -538,7 +520,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 </details>`,
           commonMistake: 'Avoid putting interactive elements inside <summary> — the entire summary is already clickable.',
         },
-        validation: { type: 'rule-based', rules: ['contains-details-tag', 'contains-summary-tag'] }
       },
       {
         id: "html-09-o2",
@@ -552,7 +533,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 <button onclick="myDialog.showModal()">Open</button>`,
           commonMistake: 'Do not use dialog.show() when you want a modal — it opens without the backdrop or focus trap. Use .showModal() instead.',
         },
-        validation: { type: 'rule-based', rules: ['contains-dialog-tag', 'contains-button-tag'] }
       },
       {
         id: "html-09-o3",
@@ -565,7 +545,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 </div>`,
           commonMistake: 'The popovertarget value must match the id of the target element exactly.',
         },
-        validation: { type: 'rule-based', rules: ['contains-popover-attr', 'contains-popovertarget-attr'] }
       },
     ],
     difficulty: "Journeyman",
@@ -574,6 +553,7 @@ statusEl.textContent = "Form submitted successfully!";`,
   },
   {
     id: "html-boss",
+    validationProfile: "htmlBossChallenge",
     title: "⚔️ BOSS: The Full-Page Dungeon",
     description:
       "The ultimate HTML trial. Build a fully semantic, accessible, SEO-optimised, media-rich multi-section landing page that validates perfectly and scores 100 on Lighthouse accessibility. This is your HTML mastery proof.",
@@ -596,7 +576,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 </body>`,
           commonMistake: 'Using <div> instead of <section> for major regions loses landmark navigation for screen reader users.',
         },
-        validation: { type: 'rule-based', rules: ['contains-header-tag', 'contains-main-tag', 'contains-footer-tag', 'contains-min-6-section-or-article-tags'] }
       },
       {
         id: "html-boss-o2",
@@ -607,7 +586,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 # Should output: index.html: no errors`,
           commonMistake: 'Common validation errors: missing alt on images, duplicate IDs, block elements inside inline elements.',
         },
-        validation: { type: 'manual' }
       },
       {
         id: "html-boss-o3",
@@ -620,7 +598,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 # 3. Analyse page -> aim for 100`,
           commonMistake: 'Low contrast text is the most common reason for sub-100 scores — use a contrast ratio checker during design.',
         },
-        validation: { type: 'manual' }
       },
       {
         id: "html-boss-o4",
@@ -636,7 +613,6 @@ statusEl.textContent = "Form submitted successfully!";`,
   <fieldset><legend>Contact</legend>...</fieldset>
 </form>`,
         },
-        validation: { type: 'rule-based', rules: ['contains-picture-tag', 'contains-video-tag', 'contains-form-tag', 'contains-label-tag'] }
       },
       {
         id: "html-boss-o5",
@@ -652,7 +628,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 </head>`,
           commonMistake: 'Forgetting og:image means your link will not show a preview image when shared on social media.',
         },
-        validation: { type: 'rule-based', rules: ['contains-json-ld-script', 'contains-og-meta-tags'] }
       },
       {
         id: "html-boss-o6",
@@ -665,7 +640,6 @@ statusEl.textContent = "Form submitted successfully!";`,
 }`,
           commonMistake: 'Never use outline: none without providing an alternative focus indicator — this renders the page unusable for keyboard users.',
         },
-        validation: { type: 'rule-based', rules: ['contains-skip-link', 'contains-focus-visible-style'] }
       },
     ],
     difficulty: "Boss",
@@ -673,6 +647,28 @@ statusEl.textContent = "Form submitted successfully!";`,
     estimatedTime: "6 hr",
     isBossQuest: true,
   },
+  {
+    id: "faq-workshop",
+    validationProfile: "accordionChallenge",
+    title: "FAQ Accordion Workshop",
+    description: "Build a native FAQ accordion component using details, summary, and clean semantic structure.",
+    objectives: [
+      {
+        id: "faq-o1",
+        description: "Build an FAQ accordion using only <details> and <summary>",
+        hint: {
+          explanation: "Use multiple <details> elements with <summary> headings.",
+          code: `<details>
+  <summary>Question</summary>
+  <p>Answer</p>
+</details>`
+        }
+      }
+    ],
+    difficulty: "Novice",
+    xpReward: 100,
+    estimatedTime: "30 min"
+  }
 ];
 
 // ─────────────────────────────────────────────
@@ -682,6 +678,7 @@ statusEl.textContent = "Form submitted successfully!";`,
 const cssQuests: Quest[] = [
   {
     id: "css-01",
+    validationProfile: "cssTokensChallenge",
     title: "The Colorsmith",
     description:
       "Master CSS color systems. Implement a cohesive color palette using custom properties, HSL, and oklch to build a theme-ready design token system.",
@@ -700,7 +697,6 @@ const cssQuests: Quest[] = [
 .button { background: var(--color-brand); }`,
           commonMistake: 'Misspelling a custom property name silently falls back to the initial value — double-check names and use a linter.',
         },
-        validation: { type: 'rule-based', rules: ['contains-root-selector', 'contains-css-custom-properties'] }
       },
       {
         id: "css-01-o2",
@@ -715,7 +711,6 @@ const cssQuests: Quest[] = [
 }`,
           commonMistake: 'oklch has better browser support than oklab but still needs a fallback for older browsers.',
         },
-        validation: { type: 'rule-based', rules: ['contains-hsl-color', 'contains-oklch-color'] }
       },
       {
         id: "css-01-o3",
@@ -733,7 +728,6 @@ const cssQuests: Quest[] = [
 body { background: var(--bg); color: var(--text); }`,
           commonMistake: 'Without color-scheme: light dark, browser-native elements will not switch to dark mode even when everything else does.',
         },
-        validation: { type: 'rule-based', rules: ['contains-color-scheme-property', 'contains-prefers-color-scheme-media'] }
       },
     ],
     difficulty: "Novice",
@@ -742,6 +736,7 @@ body { background: var(--bg); color: var(--text); }`,
   },
   {
     id: "css-02",
+    validationProfile: "cssCardChallenge",
     title: "The Box Model Gladiator",
     description:
       "Understand the fundamental rules that govern all layout. Master margin, padding, border, and box-sizing without once touching a layout tool.",
@@ -759,7 +754,6 @@ body { background: var(--bg); color: var(--text); }`,
 .card { width: 200px; padding: 20px; }`,
           commonMistake: 'Applying box-sizing: border-box only to some elements causes inconsistent layout — always apply it globally.',
         },
-        validation: { type: 'rule-based', rules: ['contains-box-sizing-border-box'] }
       },
       {
         id: "css-02-o2",
@@ -774,7 +768,6 @@ body { background: var(--bg); color: var(--text); }`,
 .section-a { padding-bottom: 24px; }`,
           commonMistake: 'Margin collapsing only happens with block-level elements in normal flow. Flex/grid children do not collapse.',
         },
-        validation: { type: 'rule-based', rules: ['contains-margin-property', 'contains-padding-property'] }
       },
       {
         id: "css-02-o3",
@@ -789,7 +782,6 @@ body { background: var(--bg); color: var(--text); }`,
   max-width: 360px;
 }`,
         },
-        validation: { type: 'rule-based', rules: ['contains-border-property', 'contains-padding-property', 'contains-margin-property'] }
       },
     ],
     difficulty: "Novice",
@@ -798,6 +790,7 @@ body { background: var(--bg); color: var(--text); }`,
   },
   {
     id: "css-03",
+    validationProfile: "flexboxLayoutChallenge",
     title: "Flexbox Knight",
     description:
       "Harness the one-dimensional power of Flexbox. Build a full navigation bar, a card row, and a vertically centered hero using only flex properties.",
@@ -816,7 +809,6 @@ body { background: var(--bg); color: var(--text); }`,
 .navbar__logo { margin-right: auto; }`,
           commonMistake: 'gap in flexbox does not add space outside the container — use padding on the container for outer spacing.',
         },
-        validation: { type: 'rule-based', rules: ['contains-display-flex', 'contains-gap-property'] }
       },
       {
         id: "css-03-o2",
@@ -832,7 +824,6 @@ body { background: var(--bg); color: var(--text); }`,
 .card { flex: 1 1 280px; }`,
           commonMistake: 'Without a min-width via flex-basis, cards may shrink to nothing before wrapping.',
         },
-        validation: { type: 'rule-based', rules: ['contains-flex-wrap'] }
       },
       {
         id: "css-03-o3",
@@ -847,7 +838,6 @@ body { background: var(--bg); color: var(--text); }`,
 }`,
           commonMistake: 'justify-content controls the main axis (horizontal by default), align-items controls the cross axis. Swapping them is the most common centering mistake.',
         },
-        validation: { type: 'rule-based', rules: ['contains-align-items-center', 'contains-justify-content-center'] }
       },
     ],
     difficulty: "Apprentice",
@@ -856,6 +846,7 @@ body { background: var(--bg); color: var(--text); }`,
   },
   {
     id: "css-04",
+    validationProfile: "cssGridChallenge",
     title: "Grid Warlord",
     description:
       "Command the two-dimensional grid. Build a magazine-style layout using CSS Grid with named areas, auto-placement, and subgrid.",
@@ -877,7 +868,6 @@ body { background: var(--bg); color: var(--text); }`,
 .header { grid-area: header; }`,
           commonMistake: 'Every row in grid-template-areas must have the same number of named cells — mismatches silently break the layout.',
         },
-        validation: { type: 'rule-based', rules: ['contains-display-grid', 'contains-grid-template-areas'] }
       },
       {
         id: "css-04-o2",
@@ -891,7 +881,6 @@ body { background: var(--bg); color: var(--text); }`,
 }`,
           commonMistake: 'auto-fill keeps empty tracks; auto-fit collapses them. Use auto-fit when you want remaining items to fill the space.',
         },
-        validation: { type: 'rule-based', rules: ['contains-minmax-function', 'contains-repeat-function', 'contains-auto-fill-or-fit'] }
       },
       {
         id: "css-04-o3",
@@ -906,7 +895,6 @@ body { background: var(--bg); color: var(--text); }`,
 }`,
           commonMistake: 'Subgrid is available on Chrome 117+, Firefox 71+, Safari 16+. Check caniuse.com and provide a fallback if needed.',
         },
-        validation: { type: 'rule-based', rules: ['contains-subgrid'] }
       },
       {
         id: "css-04-o4",
@@ -919,7 +907,6 @@ body { background: var(--bg); color: var(--text); }`,
 .taller-item { grid-row: span 3; }`,
           commonMistake: 'True CSS masonry (grid-template-rows: masonry) is still experimental — span-based layouts are the production-ready alternative.',
         },
-        validation: { type: 'rule-based', rules: ['contains-grid-row-span'] }
       },
     ],
     difficulty: "Journeyman",
@@ -928,6 +915,7 @@ body { background: var(--bg); color: var(--text); }`,
   },
   {
     id: "css-05",
+    validationProfile: "typographyChallenge",
     title: "The Typography Guild",
     description:
       "Beautiful text is the foundation of great UI. Master fluid typography, variable fonts, custom font loading, and multi-axis type scales.",
@@ -941,7 +929,6 @@ body { background: var(--bg); color: var(--text); }`,
 p  { font-size: clamp(1rem, 1.5vw, 1.25rem); }`,
           commonMistake: 'Do not use vw alone for font-size — it has no minimum and text becomes unreadably small on narrow screens.',
         },
-        validation: { type: 'rule-based', rules: ['contains-clamp-function'] }
       },
       {
         id: "css-05-o2",
@@ -960,7 +947,6 @@ p  { font-size: clamp(1rem, 1.5vw, 1.25rem); }`,
 .title:hover { font-variation-settings: "wght" 800; }`,
           commonMistake: 'font-variation-settings axes are case-sensitive — "wght" is correct, "WGHT" will be ignored.',
         },
-        validation: { type: 'rule-based', rules: ['contains-font-face-rule', 'contains-font-variation-settings'] }
       },
       {
         id: "css-05-o3",
@@ -978,7 +964,6 @@ h1 {
 }`,
           commonMistake: 'Line-height should be unitless (1.6) not a px or rem value so it scales proportionally with the font size.',
         },
-        validation: { type: 'rule-based', rules: ['contains-line-height-property', 'contains-letter-spacing-property', 'contains-ch-unit'] }
       },
     ],
     difficulty: "Apprentice",
@@ -987,6 +972,7 @@ h1 {
   },
   {
     id: "css-06",
+    validationProfile: "cssAnimationChallenge",
     title: "The Animation Alchemist",
     description:
       "Bring interfaces to life. Build smooth, performant animations using CSS transitions and @keyframes, respecting prefers-reduced-motion.",
@@ -1006,7 +992,6 @@ h1 {
 }`,
           commonMistake: 'Forgetting animation-fill-mode: both means the element jumps back to its pre-animation state at the start and end.',
         },
-        validation: { type: 'rule-based', rules: ['contains-keyframes-rule', 'contains-animation-timing-function', 'contains-animation-delay'] }
       },
       {
         id: "css-06-o2",
@@ -1022,7 +1007,6 @@ h1 {
 }`,
           commonMistake: 'Putting transition only on :hover means the mouse-out snap is instant — always put transition on the base element.',
         },
-        validation: { type: 'rule-based', rules: ['contains-transition-property', 'contains-hover-selector'] }
       },
       {
         id: "css-06-o3",
@@ -1035,7 +1019,6 @@ h1 {
 }`,
           commonMistake: 'The media query is no-preference (animate freely), not reduce — the logic is opt-in, not opt-out.',
         },
-        validation: { type: 'rule-based', rules: ['contains-prefers-reduced-motion-media'] }
       },
       {
         id: "css-06-o4",
@@ -1049,7 +1032,6 @@ h1 {
 /* Avoid animating: width, height, top, left, padding, background-color */`,
           commonMistake: 'will-change: transform hints to the browser to promote the element to its own layer before animation starts, reducing jank.',
         },
-        validation: { type: 'rule-based', rules: ['contains-transform-animation', 'contains-opacity-animation'] }
       },
     ],
     difficulty: "Journeyman",
@@ -1058,6 +1040,7 @@ h1 {
   },
   {
     id: "css-07",
+    validationProfile: "responsiveLayoutChallenge",
     title: "The Responsive Ranger",
     description:
       "Build a layout that looks great from 320px to 1920px. Use container queries, fluid spacing, and modern responsive patterns instead of fixed breakpoints.",
@@ -1070,7 +1053,6 @@ h1 {
           code: `.section { padding: clamp(2rem, 5vw, 6rem); }
 .grid    { gap: clamp(1rem, 3vw, 2rem); }`,
         },
-        validation: { type: 'rule-based', rules: ['contains-clamp-function', 'contains-gap-property'] }
       },
       {
         id: "css-07-o2",
@@ -1086,7 +1068,6 @@ h1 {
 }`,
           commonMistake: 'You must set container-type on the parent — you cannot query the element\'s own size from within itself.',
         },
-        validation: { type: 'rule-based', rules: ['contains-container-query', 'contains-container-type'] }
       },
       {
         id: "css-07-o3",
@@ -1100,7 +1081,6 @@ h1 {
 nav:has(.dropdown[open]) + .overlay { display: block; }`,
           commonMistake: ':has() is not fully supported in Firefox below v121 — check caniuse.com before using it in production.',
         },
-        validation: { type: 'rule-based', rules: ['contains-has-selector'] }
       },
     ],
     difficulty: "Journeyman",
@@ -1109,6 +1089,7 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
   },
   {
     id: "css-08",
+    validationProfile: "cssAdvancedTokensChallenge",
     title: "The Custom Property Enchanter",
     description:
       "CSS custom properties are the backbone of scalable design systems. Build a full token architecture with scoped variables and runtime theming.",
@@ -1128,7 +1109,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
 .button { background: var(--color-action); }`,
           commonMistake: 'Skipping the semantic layer means component tokens reference primitives directly, making theme changes require updating every component.',
         },
-        validation: { type: 'rule-based', rules: ['contains-css-custom-properties', 'contains-root-selector'] }
       },
       {
         id: "css-08-o2",
@@ -1147,7 +1127,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
 }`,
           commonMistake: '@property is only supported in Chromium browsers as of early 2024 — Firefox and Safari support is landing but check caniuse.',
         },
-        validation: { type: 'rule-based', rules: ['contains-property-rule', 'contains-inherits-descriptor', 'contains-initial-value-descriptor'] }
       },
       {
         id: "css-08-o3",
@@ -1163,7 +1142,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
 .card--dark { --card-bg: hsl(220 10% 15%); }`,
           commonMistake: 'If you must override a scoped variable from outside the component, re-declare it at the right specificity level.',
         },
-        validation: { type: 'rule-based', rules: ['contains-scoped-css-custom-properties'] }
       },
     ],
     difficulty: "Expert",
@@ -1172,6 +1150,7 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
   },
   {
     id: "css-09",
+    validationProfile: "scrollDrivenChallenge",
     title: "The Scroll Enchanter",
     description:
       "Scroll-driven animations are the future. Build a sticky header, a parallax section, and a progress bar using native scroll-timeline with no JavaScript.",
@@ -1191,7 +1170,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }`,
           commonMistake: 'animation-fill-mode does not apply to scroll-driven animations — the state is always determined by the scroll position.',
         },
-        validation: { type: 'rule-based', rules: ['contains-animation-timeline-scroll'] }
       },
       {
         id: "css-09-o2",
@@ -1209,7 +1187,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
 }`,
           commonMistake: 'Scroll-driven animations have limited browser support before 2024 — add a @supports check for progressive enhancement.',
         },
-        validation: { type: 'rule-based', rules: ['contains-view-timeline', 'contains-animation-range'] }
       },
       {
         id: "css-09-o3",
@@ -1229,7 +1206,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
 }`,
           commonMistake: 'position: sticky only works if no parent has overflow: hidden — that is the most common reason it appears broken.',
         },
-        validation: { type: 'rule-based', rules: ['contains-position-sticky', 'contains-animation-timeline-scroll'] }
       },
     ],
     difficulty: "Expert",
@@ -1238,6 +1214,7 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
   },
   {
     id: "css-boss",
+    validationProfile: "cssBossChallenge",
     title: "⚔️ BOSS: The Grand Design System",
     description:
       "Build a production-grade CSS design system from the ground up. Token architecture, full component library, dark mode, fluid responsive layouts, and animations — all in pure CSS. No frameworks allowed.",
@@ -1253,7 +1230,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
   --button-bg: var(--color-primary);
 }`,
         },
-        validation: { type: 'rule-based', rules: ['contains-root-selector', 'contains-css-custom-properties'] }
       },
       {
         id: "css-boss-o2",
@@ -1270,7 +1246,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
 }
 .button--secondary { --btn-bg: transparent; }`,
         },
-        validation: { type: 'manual' }
       },
       {
         id: "css-boss-o3",
@@ -1290,7 +1265,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
   }
 }`,
         },
-        validation: { type: 'rule-based', rules: ['contains-display-grid', 'contains-container-query'] }
       },
       {
         id: "css-boss-o4",
@@ -1301,7 +1275,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
 @media (prefers-color-scheme: dark) { :root { --bg: #0f0f0f; --text: #e0e0e0; } }
 [data-theme="dark"] { --bg: #0f0f0f; --text: #e0e0e0; }`,
         },
-        validation: { type: 'rule-based', rules: ['contains-prefers-color-scheme-media', 'contains-color-scheme-property'] }
       },
       {
         id: "css-boss-o5",
@@ -1313,7 +1286,6 @@ nav:has(.dropdown[open]) + .overlay { display: block; }`,
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 }`,
         },
-        validation: { type: 'rule-based', rules: ['contains-keyframes-rule', 'contains-animation-timeline-scroll', 'contains-prefers-reduced-motion-media'] }
       },
       {
         id: "css-boss-o6",
@@ -1327,7 +1299,6 @@ img { width: 800px; height: 400px; }
    Performance tab -> record -> look for Layout Shift events */`,
           commonMistake: 'CLS above 0.1 is usually caused by images without explicit dimensions or content injected above existing content.',
         },
-        validation: { type: 'manual' }
       },
     ],
     difficulty: "Boss",
@@ -1344,6 +1315,7 @@ img { width: 800px; height: 400px; }
 const javascriptQuests: Quest[] = [
   {
     id: "js-01",
+    validationProfile: "jsVariablesChallenge",
     title: "Variables & Vital Signs",
     description:
       "Start your JavaScript journey by understanding how data is stored and mutated. Master the differences between var, let, and const and why it matters.",
@@ -1360,7 +1332,6 @@ console.log(b); // ReferenceError (TDZ)
 let b = 2;`,
           commonMistake: 'Hoisting moves the declaration, not the assignment. var a = 5 splits into var a (hoisted, = undefined) and a = 5 (stays in place).',
         },
-        validation: { type: 'rule-based', rules: ['contains-var-declaration', 'contains-let-declaration'] }
       },
       {
         id: "js-01-o2",
@@ -1374,7 +1345,6 @@ let b = 2;`,
 }`,
           commonMistake: 'The TDZ exists to catch bugs. If you see a TDZ error, you have accessed a variable before you intended to declare it.',
         },
-        validation: { type: 'rule-based', rules: ['contains-let-declaration', 'contains-const-declaration'] }
       },
       {
         id: "js-01-o3",
@@ -1392,7 +1362,6 @@ for (let i = 0; i < 3; i++) {
 }`,
           commonMistake: 'var ignores block scope entirely — it leaks out of if/for blocks into the enclosing function. This is why let/const are preferred.',
         },
-        validation: { type: 'rule-based', rules: ['contains-block-scope', 'contains-min-5-let-or-const'] }
       },
     ],
     difficulty: "Novice",
@@ -1401,6 +1370,7 @@ for (let i = 0; i < 3; i++) {
   },
   {
     id: "js-02",
+    validationProfile: "domManipulationChallenge",
     title: "The DOM Whisperer",
     description:
       "Learn to read and rewrite the live document. Query elements, modify content, toggle classes, and respond to user events without any library.",
@@ -1416,7 +1386,6 @@ const buttons = document.querySelectorAll(".btn");
 buttons.forEach(btn => btn.classList.add("active"));`,
           commonMistake: 'querySelectorAll returns a static NodeList — mutations to the DOM after the call are not reflected in it.',
         },
-        validation: { type: 'rule-based', rules: ['contains-queryselector', 'contains-queryselectorall'] }
       },
       {
         id: "js-02-o2",
@@ -1430,7 +1399,6 @@ card.innerHTML = "<strong>Bold</strong>"; // trusted only
 console.log(card.dataset.userId); // "42"`,
           commonMistake: 'Never use innerHTML with user-supplied strings — it enables XSS attacks. Use textContent or sanitize first.',
         },
-        validation: { type: 'rule-based', rules: ['contains-textcontent', 'contains-innerhtml', 'contains-dataset'] }
       },
       {
         id: "js-02-o3",
@@ -1445,7 +1413,6 @@ btn.addEventListener("click", () => {
 });`,
           commonMistake: 'Using onclick = fn overwrites any previously set handler. addEventListener is always preferable.',
         },
-        validation: { type: 'rule-based', rules: ['contains-addeventlistener-click'] }
       },
       {
         id: "js-02-o4",
@@ -1461,7 +1428,6 @@ btn.addEventListener("click", () => {
 });`,
           commonMistake: 'Remember to update aria-expanded alongside the class toggle so screen reader users know the menu state.',
         },
-        validation: { type: 'rule-based', rules: ['contains-classlist-toggle'] }
       },
     ],
     difficulty: "Novice",
@@ -1470,6 +1436,7 @@ btn.addEventListener("click", () => {
   },
   {
     id: "js-03",
+    validationProfile: "arrayMethodsChallenge",
     title: "The Array Ranger",
     description:
       "Arrays are the workhorses of JavaScript data manipulation. Master the functional triad — map, filter, reduce — plus modern flat and flatMap.",
@@ -1485,7 +1452,6 @@ const names = users.map(u => u.name); // ["Alice", "Bob"]
 const greetings = users.map(u => ({ ...u, greeting: \`Hi \${u.name}!\` }));`,
           commonMistake: 'map must return a value from its callback — forgetting return produces an array of undefined.',
         },
-        validation: { type: 'rule-based', rules: ['contains-array-map'] }
       },
       {
         id: "js-03-o2",
@@ -1501,7 +1467,6 @@ const affordable = products.filter(p => p.price < 100);
 const clothing = products.filter(p => p.category === "clothing");`,
           commonMistake: 'filter does not modify the original array — if you are not getting results, log the callback return value to verify your predicate.',
         },
-        validation: { type: 'rule-based', rules: ['contains-array-filter'] }
       },
       {
         id: "js-03-o3",
@@ -1517,7 +1482,6 @@ const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 // 12*2 + 3*5 = 39`,
           commonMistake: 'Omitting the initial value causes reduce to use the first element as the accumulator, which almost always produces wrong results for complex objects.',
         },
-        validation: { type: 'rule-based', rules: ['contains-array-reduce'] }
       },
       {
         id: "js-03-o4",
@@ -1533,7 +1497,6 @@ const allTags = categories.flatMap(c => c.tags);
 // ["shirt", "pants", "phone", "tablet"]`,
           commonMistake: 'flatMap only flattens one level deep — use .map().flat(Infinity) for deeply nested arrays.',
         },
-        validation: { type: 'rule-based', rules: ['contains-array-flatmap'] }
       },
     ],
     difficulty: "Apprentice",
@@ -1542,6 +1505,7 @@ const allTags = categories.flatMap(c => c.tags);
   },
   {
     id: "js-04",
+    validationProfile: "asyncFetchChallenge",
     title: "Async Awakening",
     description:
       "Tame the event loop and master asynchronous JavaScript. Fetch data from an API using Promises, async/await, and handle errors gracefully.",
@@ -1559,7 +1523,6 @@ const allTags = categories.flatMap(c => c.tags);
   .then(data => console.log(data));`,
           commonMistake: 'fetch() only rejects on network failure — a 404 or 500 response still resolves. Always check res.ok before calling .json().',
         },
-        validation: { type: 'rule-based', rules: ['contains-fetch-call'] }
       },
       {
         id: "js-04-o2",
@@ -1577,7 +1540,6 @@ const allTags = categories.flatMap(c => c.tags);
 }`,
           commonMistake: 'You can only use await inside an async function. Top-level await works in ES modules but not in classic scripts.',
         },
-        validation: { type: 'rule-based', rules: ['contains-async-function', 'contains-await-keyword', 'contains-try-catch'] }
       },
       {
         id: "js-04-o3",
@@ -1593,7 +1555,6 @@ const allTags = categories.flatMap(c => c.tags);
 }`,
           commonMistake: 'If any request can fail independently and you want partial results, use Promise.allSettled instead.',
         },
-        validation: { type: 'rule-based', rules: ['contains-promise-all'] }
       },
       {
         id: "js-04-o4",
@@ -1612,7 +1573,6 @@ const allTags = categories.flatMap(c => c.tags);
 }`,
           commonMistake: 'Forgetting to clear the loading state on success leaves the spinner visible after data loads.',
         },
-        validation: { type: 'rule-based', rules: ['contains-loading-state-handling', 'contains-error-state-handling'] }
       },
     ],
     difficulty: "Apprentice",
@@ -1621,6 +1581,7 @@ const allTags = categories.flatMap(c => c.tags);
   },
   {
     id: "js-05",
+    validationProfile: "closureChallenge",
     title: "Closure Keep",
     description:
       "Closures are JavaScript's superpower. Build a function factory, a private counter module, and a memoization utility to prove your mastery.",
@@ -1643,7 +1604,6 @@ const c = makeCounter(10);
 c.increment(); // 11`,
           commonMistake: 'count is private — there is no way to modify it except through the returned methods. This is intentional.',
         },
-        validation: { type: 'rule-based', rules: ['contains-function-returning-object', 'contains-closure-pattern'] }
       },
       {
         id: "js-05-o2",
@@ -1662,7 +1622,6 @@ c.increment(); // 11`,
 }`,
           commonMistake: 'JSON.stringify-based keys break for non-serialisable arguments like functions or circular references.',
         },
-        validation: { type: 'rule-based', rules: ['contains-memoize-function'] }
       },
       {
         id: "js-05-o3",
@@ -1682,7 +1641,6 @@ console.log(counterModule.value); // 1
 console.log(counterModule._count); // undefined`,
           commonMistake: 'With ES modules, you rarely need IIFEs for encapsulation — each module file is already its own scope.',
         },
-        validation: { type: 'rule-based', rules: ['contains-iife-pattern'] }
       },
     ],
     difficulty: "Journeyman",
@@ -1691,6 +1649,7 @@ console.log(counterModule._count); // undefined`,
   },
   {
     id: "js-06",
+    validationProfile: "eventDelegationChallenge",
     title: "The Event Delegation Dojo",
     description:
       "Stop attaching listeners to every element. Use event delegation to handle dynamic lists efficiently, and understand event propagation fully.",
@@ -1708,7 +1667,6 @@ list.addEventListener("click", (e) => {
 });`,
           commonMistake: 'Without the closest() check, clicking on a child element inside <li> (like a <span>) makes e.target the <span>, not the <li>.',
         },
-        validation: { type: 'rule-based', rules: ['contains-addeventlistener-on-parent', 'contains-event-target-check'] }
       },
       {
         id: "js-06-o2",
@@ -1725,7 +1683,6 @@ modal.addEventListener("click", (e) => {
 });`,
           commonMistake: 'Calling the wrong one leads to subtle, hard-to-debug bugs — stopPropagation and preventDefault do completely different things.',
         },
-        validation: { type: 'rule-based', rules: ['contains-stoppropagation', 'contains-preventdefault'] }
       },
       {
         id: "js-06-o3",
@@ -1740,7 +1697,6 @@ modal.addEventListener("click", (e) => {
 });`,
           commonMistake: 'closest() searches upward including the element itself — do not confuse it with querySelector which searches downward.',
         },
-        validation: { type: 'rule-based', rules: ['contains-event-target', 'contains-closest-method'] }
       },
     ],
     difficulty: "Journeyman",
@@ -1749,6 +1705,7 @@ modal.addEventListener("click", (e) => {
   },
   {
     id: "js-07",
+    validationProfile: "esModuleChallenge",
     title: "The Module Architect",
     description:
       "Organize code at scale using ES Modules. Build a small app split into multiple modules with named/default exports, barrel files, and dynamic imports.",
@@ -1766,7 +1723,6 @@ export const PI = 3.14159;
 import { add, PI } from "./math.js";`,
           commonMistake: 'Named imports must use the exact exported name (or alias with as). Default imports can use any name.',
         },
-        validation: { type: 'rule-based', rules: ['contains-export-keyword', 'contains-import-keyword'] }
       },
       {
         id: "js-07-o2",
@@ -1782,7 +1738,6 @@ export { debounce } from "./debounce.js";
 import { formatDate, debounce } from "./utils";`,
           commonMistake: 'Over-exporting in barrels can harm tree-shaking — only re-export what the outside world needs.',
         },
-        validation: { type: 'rule-based', rules: ['contains-export-from'] }
       },
       {
         id: "js-07-o3",
@@ -1795,7 +1750,6 @@ import { formatDate, debounce } from "./utils";`,
 });`,
           commonMistake: 'Dynamic imports introduce a loading delay — show a spinner or skeleton while the module loads to avoid a dead UI.',
         },
-        validation: { type: 'rule-based', rules: ['contains-dynamic-import'] }
       },
     ],
     difficulty: "Journeyman",
@@ -1804,6 +1758,7 @@ import { formatDate, debounce } from "./utils";`,
   },
   {
     id: "js-08",
+    validationProfile: "jsPerformanceChallenge",
     title: "The Performance Paladin",
     description:
       "Make JavaScript fast. Implement debounce, throttle, virtual scrolling, and use the Performance API to measure your improvements.",
@@ -1824,7 +1779,6 @@ import { formatDate, debounce } from "./utils";`,
 const search = debounce(fetchResults, 300);`,
           commonMistake: 'Debounce delays all calls until the user pauses. For events that must run periodically like scroll, use throttle instead.',
         },
-        validation: { type: 'rule-based', rules: ['contains-debounce-function'] }
       },
       {
         id: "js-08-o2",
@@ -1845,7 +1799,6 @@ const search = debounce(fetchResults, 300);`,
 window.addEventListener("scroll", throttle(updateNav, 100));`,
           commonMistake: 'requestAnimationFrame is often a better throttle for visual updates — it runs at exactly 60fps in sync with the display.',
         },
-        validation: { type: 'rule-based', rules: ['contains-throttle-function'] }
       },
       {
         id: "js-08-o3",
@@ -1861,7 +1814,6 @@ container.addEventListener("scroll", () => {
 });`,
           commonMistake: 'The total container height must equal ITEM_HEIGHT * data.length using a spacer element — otherwise the scrollbar length is wrong.',
         },
-        validation: { type: 'rule-based', rules: ['contains-virtual-scroll-pattern'] }
       },
       {
         id: "js-08-o4",
@@ -1876,7 +1828,6 @@ const [entry] = performance.getEntriesByName("sort-duration");
 console.log(\`Sort took \${entry.duration.toFixed(2)}ms\`);`,
           commonMistake: 'performance.now() gives a single timestamp but no named timeline entry. Use marks and measures to see results in the Performance panel.',
         },
-        validation: { type: 'rule-based', rules: ['contains-performance-mark', 'contains-performance-measure'] }
       },
     ],
     difficulty: "Expert",
@@ -1885,6 +1836,7 @@ console.log(\`Sort took \${entry.duration.toFixed(2)}ms\`);`,
   },
   {
     id: "js-09",
+    validationProfile: "localStorageChallenge",
     title: "Web APIs Arcane Arsenal",
     description:
       "Browser APIs unlock native device power. Build features using Intersection Observer, Web Storage, the Clipboard API, and Web Workers.",
@@ -1905,7 +1857,6 @@ console.log(\`Sort took \${entry.duration.toFixed(2)}ms\`);`,
 document.querySelectorAll("img[data-src]").forEach(img => observer.observe(img));`,
           commonMistake: 'Unobserve the element after loading its image — otherwise the observer keeps firing on every intersection change.',
         },
-        validation: { type: 'rule-based', rules: ['contains-intersection-observer'] }
       },
       {
         id: "js-09-o2",
@@ -1920,7 +1871,6 @@ const saved = localStorage.getItem("notes");
 const notes = saved ? JSON.parse(saved) : [];`,
           commonMistake: 'localStorage is synchronous and blocks the main thread — do not store large amounts of data or read/write on every keystroke.',
         },
-        validation: { type: 'rule-based', rules: ['contains-localstorage-setitem', 'contains-json-stringify', 'contains-json-parse'] }
       },
       {
         id: "js-09-o3",
@@ -1934,7 +1884,6 @@ const notes = saved ? JSON.parse(saved) : [];`,
 });`,
           commonMistake: 'The Clipboard API requires HTTPS or localhost — it will silently fail on http:// origins.',
         },
-        validation: { type: 'rule-based', rules: ['contains-clipboard-writetext'] }
       },
       {
         id: "js-09-o4",
@@ -1953,7 +1902,6 @@ self.onmessage = (e) => {
 };`,
           commonMistake: 'Workers cannot access the DOM — they can only communicate with the main thread via messages.',
         },
-        validation: { type: 'rule-based', rules: ['contains-new-worker', 'contains-postmessage'] }
       },
     ],
     difficulty: "Expert",
@@ -1962,6 +1910,7 @@ self.onmessage = (e) => {
   },
   {
     id: "js-boss",
+    validationProfile: "jsBossChallenge",
     title: "⚔️ BOSS: The Vanilla SPA Colossus",
     description:
       "No frameworks. No libraries. Build a complete single-page application in vanilla JavaScript: client-side routing, state management, API integration, and a component pattern — all from first principles.",
@@ -1982,7 +1931,6 @@ function navigate(path) {
 window.addEventListener("popstate", () => router(location.pathname));`,
           commonMistake: 'History API routing requires server-side fallback (return index.html for all routes) — hash routing works without server config.',
         },
-        validation: { type: 'rule-based', rules: ['contains-hashchange-or-popstate', 'contains-pushstate-or-hashbang'] }
       },
       {
         id: "js-boss-o2",
@@ -2000,7 +1948,6 @@ window.addEventListener("popstate", () => router(location.pathname));`,
 }`,
           commonMistake: 'Mutating state directly (state.count++) will not trigger notifications — always replace state with a new object.',
         },
-        validation: { type: 'rule-based', rules: ['contains-subscribe-pattern', 'contains-notify-or-dispatch'] }
       },
       {
         id: "js-boss-o3",
@@ -2019,7 +1966,6 @@ window.addEventListener("popstate", () => router(location.pathname));`,
   }
 }`,
         },
-        validation: { type: 'rule-based', rules: ['contains-fetch-call', 'contains-loading-state-handling', 'contains-error-state-handling'] }
       },
       {
         id: "js-boss-o4",
@@ -2035,7 +1981,6 @@ window.addEventListener("popstate", () => router(location.pathname));`,
 }`,
           commonMistake: 'Forgetting to call unmount before replacing a component leaks event listeners — always clean up before re-rendering.',
         },
-        validation: { type: 'rule-based', rules: ['contains-component-factory', 'contains-mount-unmount-hooks'] }
       },
       {
         id: "js-boss-o5",
@@ -2056,7 +2001,6 @@ async function fetchWithCache(url) {
 }`,
           commonMistake: 'localStorage is limited to ~5MB per origin — do not cache large API responses without a size budget strategy.',
         },
-        validation: { type: 'rule-based', rules: ['contains-localstorage-setitem', 'contains-localstorage-getitem'] }
       },
       {
         id: "js-boss-o6",
@@ -2069,7 +2013,6 @@ async function fetchWithCache(url) {
 // INP < 200ms -> defer heavy JS, use Web Workers`,
           commonMistake: 'Do not optimise blindly — profile first, fix the actual bottleneck, measure again.',
         },
-        validation: { type: 'manual' }
       },
     ],
     difficulty: "Boss",
@@ -2086,6 +2029,7 @@ async function fetchWithCache(url) {
 const reactQuests: Quest[] = [
   {
     id: "react-01",
+    validationProfile: "reactComponentChallenge",
     title: "The First Component",
     description:
       "Enter the React universe. Build your first functional components, understand JSX, and pass your first props down the tree.",
@@ -2107,7 +2051,6 @@ const reactQuests: Quest[] = [
 <Greeting name="Alice" role="Admin" />`,
           commonMistake: 'Component names must start with a capital letter — lowercase names are treated as HTML elements by JSX.',
         },
-        validation: { type: 'rule-based', rules: ['contains-react-functional-component', 'contains-props-usage'] }
       },
       {
         id: "react-01-o2",
@@ -2124,7 +2067,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'You cannot use if statements inside JSX — use a ternary (? :) or logical && for conditional rendering.',
         },
-        validation: { type: 'rule-based', rules: ['contains-jsx-expression'] }
       },
       {
         id: "react-01-o3",
@@ -2142,7 +2084,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'Each component should do one thing — if a component does too much, break it into smaller composable pieces.',
         },
-        validation: { type: 'rule-based', rules: ['contains-min-3-jsx-component-tags'] }
       },
     ],
     difficulty: "Novice",
@@ -2151,6 +2092,7 @@ const reactQuests: Quest[] = [
   },
   {
     id: "react-02",
+    validationProfile: "reactFormChallenge",
     title: "State of the Art",
     description:
       "Give components memory. Build interactive UI with useState, understanding the immutable update pattern and re-render cycle.",
@@ -2173,7 +2115,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'count++ mutates the variable but does not tell React to re-render. Always call setCount with the new value.',
         },
-        validation: { type: 'rule-based', rules: ['contains-usestate-hook', 'contains-setstate-call'] }
       },
       {
         id: "react-02-o2",
@@ -2192,7 +2133,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'If you set value without an onChange handler, React makes the input read-only and warns in the console.',
         },
-        validation: { type: 'rule-based', rules: ['contains-controlled-input-pattern'] }
       },
       {
         id: "react-02-o3",
@@ -2206,7 +2146,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'This matters most in event handlers called in quick succession or inside useEffect — always use functional updates when the new state depends on the old.',
         },
-        validation: { type: 'rule-based', rules: ['contains-functional-setstate'] }
       },
     ],
     difficulty: "Novice",
@@ -2215,6 +2154,7 @@ const reactQuests: Quest[] = [
   },
   {
     id: "react-03",
+    validationProfile: "reactEffectChallenge",
     title: "The Side Effect Mage",
     description:
       "Master useEffect to synchronize with the outside world. Fetch data, set up subscriptions, and always clean up after yourself.",
@@ -2237,7 +2177,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'Omitting the dependency array causes the effect to run on every render — this typically creates infinite fetch loops.',
         },
-        validation: { type: 'rule-based', rules: ['contains-useeffect-hook', 'contains-fetch-call'] }
       },
       {
         id: "react-03-o2",
@@ -2255,7 +2194,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'If you reference a variable inside useEffect but do not include it in the dependency array, you will read a stale value.',
         },
-        validation: { type: 'rule-based', rules: ['contains-useeffect-dependency-array'] }
       },
       {
         id: "react-03-o3",
@@ -2272,7 +2210,6 @@ const reactQuests: Quest[] = [
 }, [url]);`,
           commonMistake: 'Forgetting cleanup causes state update warnings on unmounted components and potential memory leaks.',
         },
-        validation: { type: 'rule-based', rules: ['contains-useeffect-cleanup-return'] }
       },
     ],
     difficulty: "Apprentice",
@@ -2281,6 +2218,7 @@ const reactQuests: Quest[] = [
   },
   {
     id: "react-04",
+    validationProfile: "reactEffectChallenge",
     title: "The Custom Hook Forge",
     description:
       "Hooks are composable superpowers. Extract repeated logic into custom hooks: useFetch, useLocalStorage, and useDebounce.",
@@ -2307,7 +2245,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'Hooks must be called at the top level of a component or custom hook — never inside conditionals or loops.',
         },
-        validation: { type: 'rule-based', rules: ['contains-custom-hook-named-usefetch', 'contains-loading-error-data-state'] }
       },
       {
         id: "react-04-o2",
@@ -2328,7 +2265,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'Use a lazy initialiser (pass a function to useState) to read from localStorage only once on mount, not on every render.',
         },
-        validation: { type: 'rule-based', rules: ['contains-custom-hook-named-uselocalstorage', 'contains-localstorage-setitem'] }
       },
       {
         id: "react-04-o3",
@@ -2347,7 +2283,6 @@ const reactQuests: Quest[] = [
 }`,
           commonMistake: 'Debounce the value, not the fetch call — debouncing in the effect itself can still trigger redundant renders.',
         },
-        validation: { type: 'rule-based', rules: ['contains-custom-hook-named-usedebounce', 'contains-settimeout-in-useeffect'] }
       },
     ],
     difficulty: "Journeyman",
@@ -2356,6 +2291,7 @@ const reactQuests: Quest[] = [
   },
   {
     id: "react-05",
+    validationProfile: "reactContextChallenge",
     title: "The Context Conduit",
     description:
       "Eliminate prop drilling with React Context. Build a global theme system and an auth context that any component can consume.",
@@ -2382,7 +2318,6 @@ function Button() {
 }`,
           commonMistake: 'Forgetting to wrap components in the Provider means useContext returns the context default value, which can be confusing to debug.',
         },
-        validation: { type: 'rule-based', rules: ['contains-createcontext', 'contains-context-provider'] }
       },
       {
         id: "react-05-o2",
@@ -2403,7 +2338,6 @@ function AuthProvider({ children }) {
 }`,
           commonMistake: 'Create a custom useAuth hook instead of calling useContext(AuthContext) directly — it is easier to consume and lets you add error boundaries later.',
         },
-        validation: { type: 'rule-based', rules: ['contains-createcontext', 'contains-usecontext-hook'] }
       },
       {
         id: "react-05-o3",
@@ -2422,7 +2356,6 @@ function AuthProvider({ children }) {
 }`,
           commonMistake: 'Memoizing the value is only effective if the functions in it are also stable (useCallback) — a new function reference breaks the memo.',
         },
-        validation: { type: 'rule-based', rules: ['contains-usememo-hook'] }
       },
     ],
     difficulty: "Journeyman",
@@ -2431,6 +2364,7 @@ function AuthProvider({ children }) {
   },
   {
     id: "react-06",
+    validationProfile: "reactPerformanceChallenge",
     title: "Performance Potion",
     description:
       "Fast React apps don't happen by accident. Use React.memo, useMemo, useCallback, and the React Profiler to eliminate wasted renders.",
@@ -2447,7 +2381,6 @@ function AuthProvider({ children }) {
 // 4. Stop recording -> inspect the flame chart`,
           commonMistake: 'Re-renders are not always a problem — profile first, then optimise only hot paths that actually affect perceived performance.',
         },
-        validation: { type: 'manual' }
       },
       {
         id: "react-06-o2",
@@ -2463,7 +2396,6 @@ function AuthProvider({ children }) {
 });`,
           commonMistake: 'React.memo uses shallow comparison — if items is a new array with the same contents, the component still re-renders.',
         },
-        validation: { type: 'rule-based', rules: ['contains-react-memo'] }
       },
       {
         id: "react-06-o3",
@@ -2478,7 +2410,6 @@ function AuthProvider({ children }) {
 }`,
           commonMistake: 'Both hooks have overhead — memoization itself is not free. Only use them when profiling shows a measurable improvement.',
         },
-        validation: { type: 'rule-based', rules: ['contains-usecallback-hook', 'contains-usememo-hook'] }
       },
     ],
     difficulty: "Journeyman",
@@ -2487,6 +2418,7 @@ function AuthProvider({ children }) {
   },
   {
     id: "react-07",
+    validationProfile: "reactStateManagementChallenge",
     title: "The Reducer Realm",
     description:
       "Complex state logic needs structure. Replace a tangle of useState calls with useReducer and a clean action-dispatch pattern.",
@@ -2508,7 +2440,6 @@ function cartReducer(state, action) {
 const [state, dispatch] = useReducer(cartReducer, initialState);`,
           commonMistake: 'Never mutate state in the reducer — always return a new object. Spread or use Immer for nested updates.',
         },
-        validation: { type: 'rule-based', rules: ['contains-usereducer-hook'] }
       },
       {
         id: "react-07-o2",
@@ -2529,7 +2460,6 @@ function cartReducer(state, action) {
 }`,
           commonMistake: 'Always include a default case that returns state unchanged — unknown action types should be a no-op.',
         },
-        validation: { type: 'rule-based', rules: ['contains-min-5-action-types'] }
       },
       {
         id: "react-07-o3",
@@ -2551,7 +2481,6 @@ function CartProvider({ children }) {
 }`,
           commonMistake: 'Splitting state and dispatch contexts means components that only dispatch (like buttons) do not re-render when state changes.',
         },
-        validation: { type: 'rule-based', rules: ['contains-createcontext', 'contains-usereducer-hook', 'contains-context-provider'] }
       },
     ],
     difficulty: "Journeyman",
@@ -2560,6 +2489,7 @@ function CartProvider({ children }) {
   },
   {
     id: "react-08",
+    validationProfile: "reactQueryChallenge",
     title: "The Server Whisperer",
     description:
       "Data fetching done right. Integrate React Query (TanStack Query) to manage server state, caching, and optimistic mutations.",
@@ -2582,7 +2512,6 @@ function App() {
 }`,
           commonMistake: 'Creating QueryClient inside the component means a new instance and empty cache on every render. Define it at module level.',
         },
-        validation: { type: 'rule-based', rules: ['contains-queryclient-instantiation', 'contains-queryclientprovider'] }
       },
       {
         id: "react-08-o2",
@@ -2601,7 +2530,6 @@ const { data: user } = useQuery({
 });`,
           commonMistake: 'The queryKey must be serialisable and unique — include all variables the query depends on or you will get stale cache hits.',
         },
-        validation: { type: 'rule-based', rules: ['contains-usequery-hook'] }
       },
       {
         id: "react-08-o3",
@@ -2624,7 +2552,6 @@ const { data: user } = useQuery({
 });`,
           commonMistake: 'Always cancel in-flight queries in onMutate to prevent optimistic updates being overwritten by stale server responses.',
         },
-        validation: { type: 'rule-based', rules: ['contains-usemutation-hook', 'contains-oncancelmutate-or-optimistic'] }
       },
       {
         id: "react-08-o4",
@@ -2641,7 +2568,6 @@ const { data: user } = useQuery({
 const posts = data?.pages.flatMap(p => p.items) ?? [];`,
           commonMistake: 'Return undefined (not null or false) from getNextPageParam to signal there are no more pages — otherwise hasNextPage stays true.',
         },
-        validation: { type: 'rule-based', rules: ['contains-useinfinitequery-hook'] }
       },
     ],
     difficulty: "Expert",
@@ -2650,6 +2576,7 @@ const posts = data?.pages.flatMap(p => p.items) ?? [];`,
   },
   {
     id: "react-09",
+    validationProfile: "reactTestChallenge",
     title: "The Testing Templar",
     description:
       "Untested code is a liability. Write a robust test suite using React Testing Library for components, custom hooks, and user interactions.",
@@ -2667,7 +2594,6 @@ test("renders button text", () => {
 });`,
           commonMistake: 'Avoid querying by class name or id — those are implementation details. Query by role, label, or visible text to write resilient tests.',
         },
-        validation: { type: 'rule-based', rules: ['contains-render-from-rtl', 'contains-expect-assertion'] }
       },
       {
         id: "react-09-o2",
@@ -2685,7 +2611,6 @@ test("typing updates input", async () => {
 });`,
           commonMistake: 'userEvent methods are async — always await them. Forgetting await causes assertions to run before the events complete.',
         },
-        validation: { type: 'rule-based', rules: ['contains-userevent-import', 'contains-userevent-type-or-click'] }
       },
       {
         id: "react-09-o3",
@@ -2703,7 +2628,6 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());`,
           commonMistake: 'Do not forget to reset handlers between tests — stale mocks from one test can make the next test pass or fail unexpectedly.',
         },
-        validation: { type: 'rule-based', rules: ['contains-jest-mock-or-msw', 'contains-loading-error-data-state'] }
       },
       {
         id: "react-09-o4",
@@ -2720,7 +2644,6 @@ test("increments counter", () => {
 });`,
           commonMistake: 'Access the latest hook return value through result.current — the result object is stable but .current updates after each render.',
         },
-        validation: { type: 'rule-based', rules: ['contains-renderhook-from-rtl'] }
       },
     ],
     difficulty: "Expert",
@@ -2729,6 +2652,7 @@ test("increments counter", () => {
   },
   {
     id: "react-boss",
+    validationProfile: "reactBossChallenge",
     title: "⚔️ BOSS: The Full-Stack React Citadel",
     description:
       "The supreme React challenge. Build a production-grade full-stack application with Next.js App Router, Server Components, Server Actions, TanStack Query, authentication, dark mode, animations, and a full test suite. Prove you are a React master.",
@@ -2749,7 +2673,6 @@ test("increments counter", () => {
 #     page.tsx`,
           commonMistake: 'Do not confuse the Pages Router (pages/) with the App Router (app/) — they use different conventions.',
         },
-        validation: { type: 'rule-based', rules: ['contains-nextjs-app-dir', 'contains-typescript-config', 'contains-tailwind-config'] }
       },
       {
         id: "react-boss-o2",
@@ -2766,7 +2689,6 @@ import GitHub from "next-auth/providers/github";
 export const { handlers, auth } = NextAuth({ providers: [GitHub] });`,
           commonMistake: 'Middleware runs on the Edge Runtime — avoid importing Node.js-only modules like bcrypt in middleware.ts.',
         },
-        validation: { type: 'rule-based', rules: ['contains-nextauth-config', 'contains-nextjs-middleware'] }
       },
       {
         id: "react-boss-o3",
@@ -2787,7 +2709,6 @@ function LikeButton({ postId }) {
 }`,
           commonMistake: 'You cannot import a Client Component into a Server Component and have it remain server-only. Use the use client boundary deliberately.',
         },
-        validation: { type: 'rule-based', rules: ['contains-use-client-directive', 'contains-min-5-server-components'] }
       },
       {
         id: "react-boss-o4",
@@ -2810,7 +2731,6 @@ export async function createPost(formData: FormData) {
 </form>`,
           commonMistake: 'Server Actions are exposed as POST endpoints — always validate and sanitise input server-side.',
         },
-        validation: { type: 'rule-based', rules: ['contains-use-server-directive'] }
       },
       {
         id: "react-boss-o5",
@@ -2829,7 +2749,6 @@ export default async function Page() {
   );
 }`,
         },
-        validation: { type: 'rule-based', rules: ['contains-queryclientprovider', 'contains-usemutation-hook', 'contains-oncancelmutate-or-optimistic'] }
       },
       {
         id: "react-boss-o6",
@@ -2851,7 +2770,6 @@ export default function RootLayout({ children }) {
 }`,
           commonMistake: 'suppressHydrationWarning on <html> is required — the theme class is set client-side so there will always be a mismatch during SSR.',
         },
-        validation: { type: 'rule-based', rules: ['contains-next-themes-provider'] }
       },
       {
         id: "react-boss-o7",
@@ -2874,7 +2792,6 @@ function Page() {
 }`,
           commonMistake: 'AnimatePresence only triggers exit animations for components it directly wraps — ensure the exiting component is a direct child.',
         },
-        validation: { type: 'rule-based', rules: ['contains-framer-motion-import', 'contains-motion-component'] }
       },
       {
         id: "react-boss-o8",
@@ -2890,7 +2807,6 @@ npx jest --coverage
 # - Error boundaries and loading states`,
           commonMistake: '100% coverage does not mean your tests are good — focus on testing behaviour, not implementation details.',
         },
-        validation: { type: 'rule-based', rules: ['contains-render-from-rtl', 'contains-userevent-import'] }
       },
       {
         id: "react-boss-o9",
@@ -2904,7 +2820,6 @@ npx lighthouse https://your-app.vercel.app \
   --output=html --view`,
           commonMistake: 'Lighthouse scores vary by network/CPU conditions — run it in Incognito with extensions disabled for consistent results.',
         },
-        validation: { type: 'manual' }
       },
     ],
     difficulty: "Boss",
