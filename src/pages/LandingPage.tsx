@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence, useScroll, useTransform, MotionValue } from 'framer-motion'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Float, MeshDistortMaterial, Stars } from '@react-three/drei'
@@ -296,6 +296,15 @@ function FullScreenAuth({ authProps }: { authProps: any }) {
 
 export function LandingPage() {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 768px)')
+    setIsMobile(media.matches)
+    const listener = (e: MediaQueryListEvent) => setIsMobile(e.matches)
+    media.addEventListener('change', listener)
+    return () => media.removeEventListener('change', listener)
+  }, [])
   
   // Track scroll position of the tall container
   const { scrollYProgress } = useScroll({ 
@@ -344,11 +353,22 @@ export function LandingPage() {
         {/* Pinned Section: Sticks to the screen while you scroll down the 500vh container */}
         <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
           
-          <div className="absolute inset-0 z-0">
-            <Canvas camera={{ position: [0, 0, 5], fov: 45 }}>
-              <Scene scrollProgress={scrollYProgress} />
-            </Canvas>
-          </div>
+          {isMobile ? (
+            <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,var(--color-paper-2),var(--color-paper))] overflow-hidden">
+              {/* Subtle ambient glows */}
+              <div className="absolute top-[20%] left-[10%] w-72 h-72 rounded-full bg-[var(--color-accent)]/10 blur-[100px]" />
+              <div className="absolute bottom-[30%] right-[10%] w-96 h-96 rounded-full bg-[var(--color-accent-2)]/5 blur-[120px]" />
+              
+              {/* CSS/SVG-based stars or particles */}
+              <div className="absolute inset-0 opacity-40 bg-[radial-gradient(1.5px_1.5px_at_20px_30px,#eee,transparent_50%),radial-gradient(2px_2px_at_40px_70px,#fff,transparent_50%),radial-gradient(1px_1px_at_50px_160px,#ddd,transparent_50%),radial-gradient(2.5px_2.5px_at_90px_40px,#fff,transparent_50%),radial-gradient(1.5px_1.5px_at_130px_80px,#eee,transparent_50%),radial-gradient(2px_2px_at_160px_120px,#fff,transparent_50%)] bg-[size:200px_200px]" />
+            </div>
+          ) : (
+            <div className="absolute inset-0 z-0">
+              <Canvas camera={{ position: [0, 0, 5], fov: 45 }}>
+                <Scene scrollProgress={scrollYProgress} />
+              </Canvas>
+            </div>
+          )}
 
           <HeroSection progress={scrollYProgress} />
           <JourneySection progress={scrollYProgress} />
