@@ -21,7 +21,7 @@ function Monolith({ scrollProgress }: { scrollProgress: MotionValue<number> }) {
     meshRef.current.rotation.y += delta * (0.1 + p * 2)
     meshRef.current.rotation.x += delta * 0.05
 
-    groupRef.current.position.z = THREE.MathUtils.lerp(groupRef.current.position.z, -5 + (p * 15), 0.1)
+    groupRef.current.position.z = THREE.MathUtils.lerp(groupRef.current.position.z, -5 + (p * 24), 0.1)
     
     const scale = 1 + p * 2
     groupRef.current.scale.set(scale, scale, scale)
@@ -156,7 +156,7 @@ function CeremonySection({ progress, onEnter }: { progress: MotionValue<number>,
           className="group relative flex flex-col items-center focus:outline-none"
         >
           <div className="overflow-hidden pb-2">
-            <span className="block display text-[clamp(3rem,8vw,6rem)] leading-none tracking-tight text-[var(--color-ink-2)] group-hover:text-[var(--color-ink)] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2 group-hover:scale-105">
+            <span className="block display text-[clamp(2rem,7vw,4.5rem)] leading-none tracking-tight text-[var(--color-ink-2)] group-hover:text-[var(--color-ink)] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2 group-hover:scale-105">
               Enter Atelier.
             </span>
           </div>
@@ -186,7 +186,7 @@ function FullScreenAuth({ authProps }: { authProps: any }) {
       animate={{ opacity: 1, filter: 'blur(0px)' }}
       exit={{ opacity: 0, filter: 'blur(10px)' }}
       transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--color-paper)]/95 backdrop-blur-2xl px-6"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-start sm:justify-center bg-[var(--color-paper)]/95 backdrop-blur-2xl px-6 overflow-y-auto py-8 sm:py-0"
     >
       {/* Background Atmosphere */}
       <motion.div 
@@ -342,7 +342,7 @@ export function LandingPage() {
       <div ref={containerRef} className="h-[500vh] relative bg-[var(--color-paper)] text-[var(--color-ink)]">
         
         {/* Pinned Section: Sticks to the screen while you scroll down the 500vh container */}
-        <div className="sticky top-0 h-screen w-full overflow-hidden">
+        <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
           
           <div className="absolute inset-0 z-0">
             <Canvas camera={{ position: [0, 0, 5], fov: 45 }}>
