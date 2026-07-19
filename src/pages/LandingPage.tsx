@@ -73,10 +73,11 @@ function HeroSection({ progress }: { progress: MotionValue<number> }) {
   const opacity = useTransform(progress, [0, 0.15], [1, 0])
   const y = useTransform(progress, [0, 0.15], [0, -100])
   const scale = useTransform(progress, [0, 0.15], [1, 0.9])
+  const display = useTransform(progress, (v) => v >= 0.15 ? 'none' : 'flex')
 
   return (
     <motion.div 
-      style={{ opacity, y, scale }}
+      style={{ opacity, y, scale, display }}
       className="absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-none px-6 text-center"
     >
       <div className="flex items-center gap-3 mb-8">
@@ -107,17 +108,20 @@ function HeroSection({ progress }: { progress: MotionValue<number> }) {
 function JourneySection({ progress }: { progress: MotionValue<number> }) {
   const beat1Opacity = useTransform(progress, [0.15, 0.25, 0.35, 0.45], [0, 1, 1, 0])
   const beat1Y = useTransform(progress, [0.15, 0.25, 0.35, 0.45], [50, 0, 0, -50])
+  const beat1Display = useTransform(progress, (v) => (v >= 0.15 && v <= 0.45) ? 'block' : 'none')
 
   const beat2Opacity = useTransform(progress, [0.4, 0.5, 0.6, 0.7], [0, 1, 1, 0])
   const beat2Y = useTransform(progress, [0.4, 0.5, 0.6, 0.7], [50, 0, 0, -50])
+  const beat2Display = useTransform(progress, (v) => (v >= 0.4 && v <= 0.7) ? 'block' : 'none')
 
   const beat3Opacity = useTransform(progress, [0.65, 0.75, 0.85, 0.9], [0, 1, 1, 0])
   const beat3Y = useTransform(progress, [0.65, 0.75, 0.85, 0.9], [50, 0, 0, -50])
+  const beat3Display = useTransform(progress, (v) => (v >= 0.65 && v <= 0.9) ? 'block' : 'none')
 
   const beats = [
-    { op: beat1Opacity, y: beat1Y, rank: "01 Novice", title: "Forge The Foundations", desc: "Complete rigorous, structured quests." },
-    { op: beat2Opacity, y: beat2Y, rank: "02 Journeyman", title: "Defeat Boss Battles", desc: "Prove your skills against real-world systems." },
-    { op: beat3Opacity, y: beat3Y, rank: "03 Master", title: "Validate Mastery", desc: "Earn 15,000+ XP and claim your title." }
+    { op: beat1Opacity, y: beat1Y, disp: beat1Display, rank: "01 Novice", title: "Forge The Foundations", desc: "Complete rigorous, structured quests." },
+    { op: beat2Opacity, y: beat2Y, disp: beat2Display, rank: "02 Journeyman", title: "Defeat Boss Battles", desc: "Prove your skills against real-world systems." },
+    { op: beat3Opacity, y: beat3Y, disp: beat3Display, rank: "03 Master", title: "Validate Mastery", desc: "Earn 15,000+ XP and claim your title." }
   ]
 
   return (
@@ -125,7 +129,7 @@ function JourneySection({ progress }: { progress: MotionValue<number> }) {
       {beats.map((beat, i) => (
         <motion.div 
           key={i}
-          style={{ opacity: beat.op, y: beat.y }}
+          style={{ opacity: beat.op, y: beat.y, display: beat.disp }}
           className="absolute max-w-2xl px-6 text-center"
         >
           <div className="mono text-[var(--color-accent)] tracking-widest text-[var(--text-sm)] mb-4">{beat.rank}</div>
@@ -140,10 +144,11 @@ function JourneySection({ progress }: { progress: MotionValue<number> }) {
 function CeremonySection({ progress, onEnter }: { progress: MotionValue<number>, onEnter: () => void }) {
   const opacity = useTransform(progress, [0.85, 0.95], [0, 1])
   const pointerEvents = useTransform(progress, (v) => v > 0.9 ? 'auto' : 'none')
+  const display = useTransform(progress, (v) => v >= 0.85 ? 'flex' : 'none')
 
   return (
     <motion.div 
-      style={{ opacity, pointerEvents }}
+      style={{ opacity, pointerEvents, display }}
       className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[var(--color-paper)]/80 backdrop-blur-xl px-6"
     >
       <div className="flex flex-col items-center gap-10">
