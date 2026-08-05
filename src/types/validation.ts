@@ -239,6 +239,8 @@ export interface ObjectiveValidationResult {
   totalRules?: number;
   passedRules?: string[];
   failedRules?: string[];
+  /** Non-failing warning messages (e.g. anti-copy warnings) */
+  warnings?: string[];
   /** AI confidence level (for ai-review and hybrid) */
   aiConfidence?: ValidationConfidence;
   /** AI feedback text (for ai-review and hybrid) */

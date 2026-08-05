@@ -70,10 +70,10 @@ function Scene({ scrollProgress }: { scrollProgress: MotionValue<number> }) {
 // ==========================================
 
 function HeroSection({ progress }: { progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, [0, 0.15], [1, 0])
-  const y = useTransform(progress, [0, 0.15], [0, -100])
-  const scale = useTransform(progress, [0, 0.15], [1, 0.9])
-  const display = useTransform(progress, (v) => v >= 0.15 ? 'none' : 'flex')
+  const opacity = useTransform(progress, [0, 0.12], [1, 0])
+  const y = useTransform(progress, [0, 0.12], [0, -100])
+  const scale = useTransform(progress, [0, 0.12], [1, 0.9])
+  const display = useTransform(progress, (v) => v >= 0.12 ? 'none' : 'flex')
 
   return (
     <motion.div 
@@ -106,17 +106,17 @@ function HeroSection({ progress }: { progress: MotionValue<number> }) {
 }
 
 function JourneySection({ progress }: { progress: MotionValue<number> }) {
-  const beat1Opacity = useTransform(progress, [0.15, 0.25, 0.35, 0.45], [0, 1, 1, 0])
-  const beat1Y = useTransform(progress, [0.15, 0.25, 0.35, 0.45], [50, 0, 0, -50])
-  const beat1Display = useTransform(progress, (v) => (v >= 0.15 && v <= 0.45) ? 'block' : 'none')
+  const beat1Opacity = useTransform(progress, [0.12, 0.20, 0.30, 0.38], [0, 1, 1, 0])
+  const beat1Y = useTransform(progress, [0.12, 0.20, 0.30, 0.38], [50, 0, 0, -50])
+  const beat1Display = useTransform(progress, (v) => (v >= 0.12 && v <= 0.38) ? 'block' : 'none')
 
-  const beat2Opacity = useTransform(progress, [0.4, 0.5, 0.6, 0.7], [0, 1, 1, 0])
-  const beat2Y = useTransform(progress, [0.4, 0.5, 0.6, 0.7], [50, 0, 0, -50])
-  const beat2Display = useTransform(progress, (v) => (v >= 0.4 && v <= 0.7) ? 'block' : 'none')
+  const beat2Opacity = useTransform(progress, [0.38, 0.45, 0.55, 0.62], [0, 1, 1, 0])
+  const beat2Y = useTransform(progress, [0.38, 0.45, 0.55, 0.62], [50, 0, 0, -50])
+  const beat2Display = useTransform(progress, (v) => (v >= 0.38 && v <= 0.62) ? 'block' : 'none')
 
-  const beat3Opacity = useTransform(progress, [0.65, 0.75, 0.85, 0.9], [0, 1, 1, 0])
-  const beat3Y = useTransform(progress, [0.65, 0.75, 0.85, 0.9], [50, 0, 0, -50])
-  const beat3Display = useTransform(progress, (v) => (v >= 0.65 && v <= 0.9) ? 'block' : 'none')
+  const beat3Opacity = useTransform(progress, [0.62, 0.70, 0.78, 0.83], [0, 1, 1, 0])
+  const beat3Y = useTransform(progress, [0.62, 0.70, 0.78, 0.83], [50, 0, 0, -50])
+  const beat3Display = useTransform(progress, (v) => (v >= 0.62 && v <= 0.83) ? 'block' : 'none')
 
   const beats = [
     { op: beat1Opacity, y: beat1Y, disp: beat1Display, rank: "01 Novice", title: "Forge The Foundations", desc: "Complete rigorous, structured quests." },
@@ -142,9 +142,9 @@ function JourneySection({ progress }: { progress: MotionValue<number> }) {
 }
 
 function CeremonySection({ progress, onEnter }: { progress: MotionValue<number>, onEnter: () => void }) {
-  const opacity = useTransform(progress, [0.85, 0.95], [0, 1])
-  const pointerEvents = useTransform(progress, (v) => v > 0.9 ? 'auto' : 'none')
-  const display = useTransform(progress, (v) => v >= 0.85 ? 'flex' : 'none')
+  const opacity = useTransform(progress, [0.80, 0.88], [0, 1])
+  const pointerEvents = useTransform(progress, (v) => v >= 0.80 ? 'auto' : 'none')
+  const display = useTransform(progress, (v) => v >= 0.80 ? 'flex' : 'none')
 
   return (
     <motion.div 
@@ -177,6 +177,88 @@ function CeremonySection({ progress, onEnter }: { progress: MotionValue<number>,
             </span>
           </div>
         </button>
+      </div>
+    </motion.div>
+  )
+}
+
+// ==========================================
+// MOBILE INLINE AUTH (scroll-driven, no click gate)
+// ==========================================
+function MobileAuthSection({ progress, authProps }: { progress: MotionValue<number>, authProps: any }) {
+  const opacity = useTransform(progress, [0.78, 0.88], [0, 1])
+  const pointerEvents = useTransform(progress, (v) => v >= 0.78 ? 'auto' : 'none')
+  const display = useTransform(progress, (v) => v >= 0.78 ? 'flex' : 'none')
+
+  const { mode, toggleMode, email, setEmail, password, setPassword, error, success, loading, handleSubmit } = authProps
+
+  return (
+    <motion.div
+      style={{ opacity, pointerEvents, display }}
+      className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[var(--color-paper)]/95 backdrop-blur-xl px-5"
+    >
+      <div className="w-full max-w-sm flex flex-col items-center">
+        <div className="mono text-[var(--color-ink-3)] tracking-[0.3em] text-[var(--text-3xs)] uppercase mb-5">
+          Your Journey Starts Here
+        </div>
+
+        <div className="w-full p-6 rounded-[var(--radius-card)] border border-[var(--color-rule)] backdrop-blur-md bg-[oklch(10%_0.007_60_/_0.9)] shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+          <div className="mb-6 text-center">
+            <div className="kicker mb-2 text-[var(--color-accent)] inline-block px-3 py-1 bg-[var(--color-accent-08)] rounded-full border border-[var(--color-accent-15)] text-[var(--text-3xs)]">
+              {mode === 'login' ? 'The Forge' : 'Initiation'}
+            </div>
+            <h2 className="display text-[var(--text-xl)] tracking-tight">
+              {mode === 'login' ? 'Welcome Back' : 'Forge Account'}
+            </h2>
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div>
+              <label htmlFor="mobile-auth-email" className="mono flex items-center gap-2 text-[var(--text-3xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-3)] mb-1.5">
+                <Mail size={11} /> Email
+              </label>
+              <input
+                id="mobile-auth-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email"
+                className="w-full px-3.5 py-3 bg-[var(--color-paper-3)] border border-[var(--color-rule)] rounded-[var(--radius-input)] text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent-soft)] text-[var(--text-sm)]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="mobile-auth-password" className="mono flex items-center gap-2 text-[var(--text-3xs)] tracking-[var(--track-kicker)] uppercase text-[var(--color-ink-3)] mb-1.5">
+                <Lock size={11} /> Password
+              </label>
+              <input
+                id="mobile-auth-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                className="w-full px-3.5 py-3 bg-[var(--color-paper-3)] border border-[var(--color-rule)] rounded-[var(--radius-input)] text-[var(--color-ink)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent-soft)] text-[var(--text-sm)]"
+              />
+            </div>
+
+            <AnimatePresence>
+              {error && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-danger)] mono px-3 py-2 bg-[oklch(64%_0.16_25/0.08)] rounded-[var(--radius-input)] border border-[oklch(64%_0.16_25/0.2)] flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-danger)] animate-pulse" /> {error}
+                </motion.div>
+              )}
+              {success && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-success)] mono px-3 py-2 bg-[oklch(68%_0.10_150/0.08)] rounded-[var(--radius-input)] border border-[oklch(68%_0.10_150/0.2)] flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-success)]" /> {success}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <button type="submit" disabled={loading} className="btn btn-primary w-full h-11 mt-2 flex items-center justify-center gap-2" style={{ opacity: loading ? 0.7 : 1 }}>
+              <span className="font-medium">{loading ? 'Authenticating...' : mode === 'login' ? 'Initialize Session' : 'Begin Journey'}</span>
+              {!loading && <ChevronRight size={15} />}
+            </button>
+          </form>
+
+          <div className="mt-5 text-center text-[var(--text-xs)] text-[var(--color-ink-3)] pt-4 border-t border-[var(--color-rule)]">
+            {mode === 'login' ? "New to the protocol? " : 'Already established? '}
+            <button type="button" onClick={toggleMode} className="text-[var(--color-accent)] font-medium">
+              {mode === 'login' ? 'Create account' : 'Sign in'}
+            </button>
+          </div>
+        </div>
       </div>
     </motion.div>
   )
@@ -378,18 +460,25 @@ export function LandingPage() {
           <HeroSection progress={scrollYProgress} />
           <JourneySection progress={scrollYProgress} />
           
-          {/* Replaced AuthSection with the Ceremony Section */}
-          <CeremonySection progress={scrollYProgress} onEnter={() => setShowAuth(true)} />
+          {/* Mobile: inline auth form at ceremony position (no click gate needed) */}
+          {/* Desktop: ceremony button → click → fixed auth overlay */}
+          {isMobile ? (
+            <MobileAuthSection progress={scrollYProgress} authProps={authProps} />
+          ) : (
+            <CeremonySection progress={scrollYProgress} onEnter={() => setShowAuth(true)} />
+          )}
 
         </div>
       </div>
 
-      {/* Full Screen Authentication Portal triggered by Ceremonial Entry */}
-      <AnimatePresence>
-        {showAuth && (
-          <FullScreenAuth authProps={authProps} />
-        )}
-      </AnimatePresence>
+      {/* Full Screen Authentication Portal (desktop only) */}
+      {!isMobile && (
+        <AnimatePresence>
+          {showAuth && (
+            <FullScreenAuth authProps={authProps} />
+          )}
+        </AnimatePresence>
+      )}
     </>
   )
 }

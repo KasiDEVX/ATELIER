@@ -233,9 +233,11 @@ export class ValidationService implements IValidationService {
   ): Promise<ObjectiveValidationResult> {
     let config = objective.validation;
 
+    // Look up quest data once — used for both profile resolution and copy-paste guard
+    const quest = getQuestById(context.questId);
+
     // Resolve profile validation if not defined inline
     if (!config) {
-      const quest = getQuestById(context.questId);
       if (quest && quest.validationProfile) {
         const profile = getProfileById(quest.validationProfile);
         if (profile) {
@@ -249,35 +251,122 @@ export class ValidationService implements IValidationService {
 
     config = config || { type: 'manual' as const };
 
-    // Option 1: Exact Hint Copy Guard
-    const objWithHint = objective as any;
-    if (objWithHint.hint && typeof objWithHint.hint.code === 'string') {
-      const hintCode = objWithHint.hint.code;
-      if (hintCode.trim().length >= 40) {
-        const normalizedHint = normalizeCode(hintCode);
-        const combinedSource = Object.values(context.sourceContent || {}).join('\n');
-        const normalizedSource = normalizeCode(combinedSource);
+    // ── Anti-Copy-Paste Guard ─────────────────────────────────────────────────
+    // Look up the hint code from the quest data in learningPath (not from the
+    // ValidatedObjective, which never carries hint data).
+    const questObjective = quest?.objectives.find(o => o.id === objective.id);
+    const hintCode = questObjective?.hint?.code;
 
-        if (normalizedSource.includes(normalizedHint)) {
-          return {
-            objectiveId: objective.id,
-            verdict: 'fail',
-            validationType: config.type,
-            ruleResults: { 'anti-copy-paste': false },
-            passed: false,
-            score: 0,
-            evidence: [
-              {
-                kind: 'rule',
-                collectedAt: new Date().toISOString(),
-                ruleId: 'anti-copy-paste',
-                passed: false,
-                snippet: 'Exact copy of the hint code detected. Please customize the filenames, text, and structure for your project.',
-              },
-            ],
-            validatedAt: new Date().toISOString(),
-          };
+    const warnings: string[] = [];
+
+    if (hintCode && typeof hintCode === 'string' && hintCode.trim().length >= 10) {
+      const combinedSource = Object.values(context.sourceContent || {}).join('\n');
+      const normalizedSource = normalizeCode(combinedSource);
+      
+      const cleanHint = hintCode.replace(/\.\.\./g, '');
+      const normalizedHint = normalizeCode(cleanHint);
+
+      // ── Layer 1: Exact Copy Detection ───────────────────────────────────────
+      if (normalizedSource.includes(normalizedHint)) {
+        return {
+          objectiveId: objective.id,
+          verdict: 'fail',
+          validationType: config.type,
+          ruleResults: { 'anti-copy-paste-layer-1': false },
+          passed: false,
+          score: 0,
+          evidence: [
+            {
+              kind: 'rule',
+              collectedAt: new Date().toISOString(),
+              ruleId: 'anti-copy-paste-layer-1',
+              passed: false,
+              snippet: 'This submission matches the provided learning example. Examples are intended as references, not complete solutions.',
+            },
+          ],
+          validatedAt: new Date().toISOString(),
+        };
+      }
+
+      // ── Layer 2: Structural Similarity Detection ────────────────────────────
+      if (normalizedHint.length >= 10) {
+        const n = 5;
+        const hintGrams = new Set<string>();
+        for (let i = 0; i <= normalizedHint.length - n; i++) {
+          hintGrams.add(normalizedHint.substring(i, i + n));
         }
+        
+        if (hintGrams.size > 0) {
+          let matchCount = 0;
+          for (const gram of hintGrams) {
+            if (normalizedSource.includes(gram)) matchCount++;
+          }
+          const similarity = matchCount / hintGrams.size;
+          
+          if (similarity > 0.85) {
+            return {
+              objectiveId: objective.id,
+              verdict: 'fail',
+              validationType: config.type,
+              ruleResults: { 'anti-copy-paste-layer-2': false },
+              passed: false,
+              score: 0,
+              evidence: [
+                {
+                  kind: 'rule',
+                  collectedAt: new Date().toISOString(),
+                  ruleId: 'anti-copy-paste-layer-2',
+                  passed: false,
+                  snippet: 'Your implementation is too similar to the provided example. Build your own version.',
+                },
+              ],
+              validatedAt: new Date().toISOString(),
+            };
+          } else if (similarity >= 0.70) {
+            warnings.push('Your implementation is too similar to the provided example. Build your own version.');
+          }
+        }
+      }
+
+      // ── Layer 3: Example Literal Detection ──────────────────────────────────
+      const quoteRegex = /["']([^"']{4,})["']/g;
+      let match;
+      let literalCount = 0;
+      let matchedLiterals = 0;
+      
+      const ignoredLiterals = new Set([
+        'utf-8', 'viewport', 'image/webp', 'text/css', 'application/javascript'
+      ]);
+
+      while ((match = quoteRegex.exec(hintCode)) !== null) {
+         const literal = match[1].trim().toLowerCase();
+         if (ignoredLiterals.has(literal)) continue;
+         
+         literalCount++;
+         if (combinedSource.toLowerCase().includes(literal)) {
+           matchedLiterals++;
+         }
+      }
+      
+      if (literalCount >= 2 && (matchedLiterals / literalCount) > 0.8) {
+        return {
+          objectiveId: objective.id,
+          verdict: 'fail',
+          validationType: config.type,
+          ruleResults: { 'anti-copy-paste-layer-3': false },
+          passed: false,
+          score: 0,
+          evidence: [
+            {
+              kind: 'rule',
+              collectedAt: new Date().toISOString(),
+              ruleId: 'anti-copy-paste-layer-3',
+              passed: false,
+              snippet: 'Your submission copies too many example values. Replace them with your own content.',
+            },
+          ],
+          validatedAt: new Date().toISOString(),
+        };
       }
     }
 
@@ -318,10 +407,19 @@ export class ValidationService implements IValidationService {
         verdict: 'pending',
         validationType: config.type,
         validatedAt: new Date().toISOString(),
+        warnings: warnings.length > 0 ? warnings : undefined,
       };
     }
 
-    return validator.validate(objective, config, context);
+    // ── Layer 4: Validation Profiles ──────────────────────────────────────────
+    const result = await validator.validate(objective, config, context);
+    
+    // Bubble up warnings from earlier layers
+    if (warnings.length > 0) {
+      result.warnings = [...(result.warnings || []), ...warnings];
+    }
+    
+    return result;
   }
 
   async validateQuest(
