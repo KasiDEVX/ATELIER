@@ -114,9 +114,9 @@ function JourneySection({ progress }: { progress: MotionValue<number> }) {
   const beat2Y = useTransform(progress, [0.38, 0.45, 0.55, 0.62], [50, 0, 0, -50])
   const beat2Display = useTransform(progress, (v) => (v >= 0.38 && v <= 0.62) ? 'block' : 'none')
 
-  const beat3Opacity = useTransform(progress, [0.62, 0.70, 0.78, 0.83], [0, 1, 1, 0])
-  const beat3Y = useTransform(progress, [0.62, 0.70, 0.78, 0.83], [50, 0, 0, -50])
-  const beat3Display = useTransform(progress, (v) => (v >= 0.62 && v <= 0.83) ? 'block' : 'none')
+  const beat3Opacity = useTransform(progress, [0.62, 0.70, 0.82, 0.88], [0, 1, 1, 0])
+  const beat3Y = useTransform(progress, [0.62, 0.70, 0.82, 0.88], [50, 0, 0, -50])
+  const beat3Display = useTransform(progress, (v) => (v >= 0.62 && v <= 0.88) ? 'block' : 'none')
 
   const beats = [
     { op: beat1Opacity, y: beat1Y, disp: beat1Display, rank: "01 Novice", title: "Forge The Foundations", desc: "Complete rigorous, structured quests." },
@@ -142,9 +142,9 @@ function JourneySection({ progress }: { progress: MotionValue<number> }) {
 }
 
 function CeremonySection({ progress, onEnter }: { progress: MotionValue<number>, onEnter: () => void }) {
-  const opacity = useTransform(progress, [0.80, 0.88], [0, 1])
-  const pointerEvents = useTransform(progress, (v) => v >= 0.80 ? 'auto' : 'none')
-  const display = useTransform(progress, (v) => v >= 0.80 ? 'flex' : 'none')
+  const opacity = useTransform(progress, [0.88, 0.97], [0, 1])
+  const pointerEvents = useTransform(progress, (v) => v >= 0.88 ? 'auto' : 'none')
+  const display = useTransform(progress, (v) => v >= 0.88 ? 'flex' : 'none')
 
   return (
     <motion.div 
@@ -186,9 +186,9 @@ function CeremonySection({ progress, onEnter }: { progress: MotionValue<number>,
 // MOBILE INLINE AUTH (scroll-driven, no click gate)
 // ==========================================
 function MobileAuthSection({ progress, authProps }: { progress: MotionValue<number>, authProps: any }) {
-  const opacity = useTransform(progress, [0.78, 0.88], [0, 1])
-  const pointerEvents = useTransform(progress, (v) => v >= 0.78 ? 'auto' : 'none')
-  const display = useTransform(progress, (v) => v >= 0.78 ? 'flex' : 'none')
+  const opacity = useTransform(progress, [0.86, 0.97], [0, 1])
+  const pointerEvents = useTransform(progress, (v) => v >= 0.86 ? 'auto' : 'none')
+  const display = useTransform(progress, (v) => v >= 0.86 ? 'flex' : 'none')
 
   const { mode, toggleMode, email, setEmail, password, setPassword, error, success, loading, handleSubmit } = authProps
 
@@ -435,7 +435,7 @@ export function LandingPage() {
 
   return (
     <>
-      <div ref={containerRef} className="h-[500vh] relative bg-[var(--color-paper)] text-[var(--color-ink)]">
+      <div ref={containerRef} className="h-[400vh] relative bg-[var(--color-paper)] text-[var(--color-ink)]">
         
         {/* Pinned Section: Sticks to the screen while you scroll down the 500vh container */}
         <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
