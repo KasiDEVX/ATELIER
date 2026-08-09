@@ -17,6 +17,7 @@ import { LandingPage } from './pages/LandingPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { isDeveloper } from './utils/developerAccess'
 import { DeveloperMode } from './pages/DeveloperMode'
+import { ThemeProvider } from './contexts/ThemeContext'
 
 function AppContent() {
   const { user, loading } = useAuth()
@@ -249,7 +250,9 @@ function AppContent() {
 export default function App() {
   return (
     <AuthProvider>
-      <AppContent />
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </AuthProvider>
   )
 }

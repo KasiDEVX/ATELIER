@@ -600,15 +600,15 @@ function EditProfilePanel({ isOpen, userProgress, onClose, onSave }: any) {
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-[var(--color-paper)] border-l border-[var(--color-rule)] shadow-2xl z-50 flex flex-col"
           >
-            <div className="p-6 border-b border-[var(--color-rule)] flex justify-between items-center bg-[var(--color-paper)]">
-          <h2 className="display text-[var(--text-xl)] tracking-widest uppercase">Edit Profile</h2>
+            <div className="p-4 sm:p-6 border-b border-[var(--color-rule)] flex justify-between items-center bg-[var(--color-paper)]">
+          <h2 className="display text-lg sm:text-[var(--text-xl)] tracking-widest uppercase">Edit Profile</h2>
           <button onClick={onClose} className="p-2 hover:bg-[var(--color-paper-2)] rounded-full text-[var(--color-ink-3)] hover:text-[var(--color-ink)] transition-colors cursor-pointer">
             <X size={20} />
           </button>
         </div>
-        <div className="p-6 flex-1 overflow-y-auto space-y-6">
+        <div className="p-4 sm:p-6 flex-1 overflow-y-auto space-y-4 sm:space-y-6">
           {/* 3D Preview Card */}
-          <div className="h-44 bg-[var(--color-paper-3)] border border-[var(--color-rule)] rounded-xl relative overflow-hidden flex items-center justify-center shadow-inner">
+          <div className="h-32 sm:h-44 bg-[var(--color-paper-3)] border border-[var(--color-rule)] rounded-xl relative overflow-hidden flex items-center justify-center shadow-inner">
             <div className="absolute inset-0 opacity-10 bg-[radial-gradient(var(--color-rule)_1px,transparent_1px)] [background-size:16px_16px] z-0" />
             <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-paper)] to-transparent z-10 pointer-events-none" />
             <div className="absolute top-3 left-4 mono text-[10px] uppercase tracking-[0.25em] text-[var(--color-ink-3)] z-20">
@@ -617,43 +617,43 @@ function EditProfilePanel({ isOpen, userProgress, onClose, onSave }: any) {
             <ArchetypeCanvas avatarId={avatarId} />
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             <label className="mono text-[var(--text-xs)] uppercase tracking-[0.2em] text-[var(--color-ink-3)]">Display Name</label>
             <input 
               value={displayName} onChange={e => setDisplayName(e.target.value)}
-              className="w-full bg-[var(--color-paper-2)] border border-[var(--color-rule)] rounded-lg px-4 py-3 text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none transition-colors"
+              className="w-full bg-[var(--color-paper-2)] border border-[var(--color-rule)] rounded-lg px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none transition-colors"
             />
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             <label className="mono text-[var(--text-xs)] uppercase tracking-[0.2em] text-[var(--color-ink-3)]">Player Tag</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-accent)] mono">@</span>
+              <span className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-[var(--color-accent)] mono text-sm">@</span>
               <input 
                 value={playerTag} onChange={e => setPlayerTag(e.target.value.replace(/[^a-zA-Z0-9-]/g, '').toUpperCase())}
-                className="w-full bg-[var(--color-paper-2)] border border-[var(--color-rule)] rounded-lg pl-10 pr-4 py-3 text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none transition-colors uppercase mono tracking-widest"
+                className="w-full bg-[var(--color-paper-2)] border border-[var(--color-rule)] rounded-lg pl-9 sm:pl-10 pr-3.5 sm:pr-4 py-2.5 sm:py-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none transition-colors uppercase mono tracking-widest"
               />
             </div>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             <label className="mono text-[var(--text-xs)] uppercase tracking-[0.2em] text-[var(--color-ink-3)]">Archetype</label>
             <div className="grid grid-cols-3 gap-2">
               {ARCHETYPES.map(arch => {
                 const Icon = arch.icon
                 const isSelected = avatarId === arch.id
                 return (
-                  <button key={arch.id} onClick={() => setAvatarId(arch.id)} className={`p-3 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer ${isSelected ? 'border-[var(--color-accent)] bg-[var(--color-accent-05)] text-[var(--color-accent)]' : 'border-[var(--color-rule)] text-[var(--color-ink-3)] hover:border-[var(--color-ink-3)]'}`}>
-                    <Icon size={20} />
-                    <span className="mono text-[var(--text-3xs)] uppercase tracking-wider text-center leading-none">{arch.label}</span>
+                  <button key={arch.id} onClick={() => setAvatarId(arch.id)} className={`p-2.5 sm:p-3 rounded-xl border flex flex-col items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer ${isSelected ? 'border-[var(--color-accent)] bg-[var(--color-accent-05)] text-[var(--color-accent)]' : 'border-[var(--color-rule)] text-[var(--color-ink-3)] hover:border-[var(--color-ink-3)]'}`}>
+                    <Icon size={18} className="sm:size-5" />
+                    <span className="mono text-[8px] sm:text-[var(--text-3xs)] uppercase tracking-wider text-center leading-none">{arch.label}</span>
                   </button>
                 )
               })}
             </div>
           </div>
         </div>
-        <div className="p-6 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)]">
+        <div className="p-4 sm:p-6 border-t border-[var(--color-rule)] bg-[var(--color-paper-2)]">
           <button 
             onClick={() => onSave({ displayName, playerTag, avatarId })}
-            className="w-full py-4 rounded-xl bg-[var(--color-paper-3)] border border-[var(--color-accent)] text-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-[var(--color-paper)] transition-colors duration-300 mono uppercase tracking-widest text-[var(--text-sm)] cursor-pointer"
+            className="w-full py-3.5 sm:py-4 rounded-xl bg-[var(--color-paper-3)] border border-[var(--color-accent)] text-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-[var(--color-paper)] transition-colors duration-300 mono uppercase tracking-widest text-xs sm:text-[var(--text-sm)] cursor-pointer"
           >
             Save Configuration
           </button>

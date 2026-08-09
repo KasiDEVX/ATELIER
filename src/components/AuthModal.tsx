@@ -53,7 +53,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="absolute inset-0"
-            style={{ backgroundColor: 'oklch(0% 0 0 / 0.6)', backdropFilter: 'blur(8px)' }}
+            style={{ backgroundColor: 'var(--color-glass)', backdropFilter: 'blur(12px)' }}
             onClick={onClose}
           />
           <motion.div
@@ -68,6 +68,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
               border: 'var(--rule-hair) solid var(--color-rule)',
               borderRadius: 'var(--radius-card)',
               padding: 'var(--space-lg)',
+              boxShadow: '0 20px 50px oklch(0% 0 0 / 0.2)'
             }}
           >
             {/* Header */}
@@ -175,9 +176,9 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                     color: 'var(--color-danger)',
                     fontFamily: 'var(--font-mono)',
                     padding: 'var(--space-3xs) var(--space-2xs)',
-                    background: 'oklch(64% 0.16 25 / 0.08)',
+                    background: 'var(--color-danger-08, oklch(64% 0.16 25 / 0.08))',
                     borderRadius: 'var(--radius-input)',
-                    border: 'var(--rule-hair) solid oklch(64% 0.16 25 / 0.2)',
+                    border: 'var(--rule-hair) solid var(--color-danger)',
                   }}
                 >
                   {error}
@@ -192,9 +193,9 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                     color: 'var(--color-success)',
                     fontFamily: 'var(--font-mono)',
                     padding: 'var(--space-3xs) var(--space-2xs)',
-                    background: 'oklch(68% 0.10 150 / 0.08)',
+                    background: 'var(--color-success-08)',
                     borderRadius: 'var(--radius-input)',
-                    border: 'var(--rule-hair) solid oklch(68% 0.10 150 / 0.2)',
+                    border: 'var(--rule-hair) solid var(--color-success-40)',
                   }}
                 >
                   {success}

@@ -202,7 +202,7 @@ function MobileAuthSection({ progress, authProps }: { progress: MotionValue<numb
           Your Journey Starts Here
         </div>
 
-        <div className="w-full p-6 rounded-[var(--radius-card)] border border-[var(--color-rule)] backdrop-blur-md bg-[oklch(10%_0.007_60_/_0.9)] shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+        <div className="w-full p-6 rounded-[var(--radius-card)] border border-[var(--color-rule)] backdrop-blur-md bg-[var(--color-paper-2)]/90 shadow-[0_20px_60px_rgba(0,0,0,0.15)]">
           <div className="mb-6 text-center">
             <div className="kicker mb-2 text-[var(--color-accent)] inline-block px-3 py-1 bg-[var(--color-accent-08)] rounded-full border border-[var(--color-accent-15)] text-[var(--text-3xs)]">
               {mode === 'login' ? 'The Forge' : 'Initiation'}
@@ -235,12 +235,12 @@ function MobileAuthSection({ progress, authProps }: { progress: MotionValue<numb
 
             <AnimatePresence>
               {error && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-danger)] mono px-3 py-2 bg-[oklch(64%_0.16_25/0.08)] rounded-[var(--radius-input)] border border-[oklch(64%_0.16_25/0.2)] flex items-center gap-2">
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-danger)] mono px-3 py-2 bg-[var(--color-danger)]/10 rounded-[var(--radius-input)] border border-[var(--color-danger)]/20 flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-danger)] animate-pulse" /> {error}
                 </motion.div>
               )}
               {success && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-success)] mono px-3 py-2 bg-[oklch(68%_0.10_150/0.08)] rounded-[var(--radius-input)] border border-[oklch(68%_0.10_150/0.2)] flex items-center gap-2">
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-success)] mono px-3 py-2 bg-[var(--color-success)]/10 rounded-[var(--radius-input)] border border-[var(--color-success)]/20 flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-success)]" /> {success}
                 </motion.div>
               )}
@@ -301,7 +301,7 @@ function FullScreenAuth({ authProps }: { authProps: any }) {
         transition={{ duration: 1, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
         className="w-full max-w-md relative z-10"
       >
-        <div className="relative p-8 md:p-10 rounded-[var(--radius-card)] border border-[var(--color-rule)] backdrop-blur-md overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.5)] bg-[oklch(10%_0.007_60_/_0.9)]">
+        <div className="relative p-8 md:p-10 rounded-[var(--radius-card)] border border-[var(--color-rule)] backdrop-blur-md overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.15)] bg-[var(--color-paper-2)]/90">
           <div className="absolute inset-0 bg-gradient-to-br from-[var(--color-ink-3)]/10 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
           
           <AnimatePresence mode="wait">
@@ -344,12 +344,12 @@ function FullScreenAuth({ authProps }: { authProps: any }) {
 
                 <AnimatePresence>
                   {error && (
-                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-danger)] mono px-4 py-3 bg-[oklch(64%_0.16_25/0.08)] rounded-[var(--radius-input)] border border-[oklch(64%_0.16_25/0.2)] flex items-center gap-2">
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-danger)] mono px-4 py-3 bg-[var(--color-danger)]/10 rounded-[var(--radius-input)] border border-[var(--color-danger)]/20 flex items-center gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-danger)] animate-pulse" /> {error}
                     </motion.div>
                   )}
                   {success && (
-                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-success)] mono px-4 py-3 bg-[oklch(68%_0.10_150/0.08)] rounded-[var(--radius-input)] border border-[oklch(68%_0.10_150/0.2)] flex items-center gap-2">
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="text-[var(--text-xs)] text-[var(--color-success)] mono px-4 py-3 bg-[var(--color-success)]/10 rounded-[var(--radius-input)] border border-[var(--color-success)]/20 flex items-center gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-success)]" /> {success}
                     </motion.div>
                   )}
