@@ -16,6 +16,7 @@ import { storageService, safelyInitializeProgressFields } from './storageService
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let activeSyncUserId: string | null = null
 let lastSyncTime: string | null = null
+let syncEpoch = 0
 
 const DEBOUNCE_MS = 2000
 
@@ -121,24 +122,27 @@ async function hydrate(userId: string): Promise<UserProgress> {
  * Queue a debounced push to cloud after a local save.
  */
 function queuePush(progress: UserProgress): void {
-  if (!activeSyncUserId) return
-
-  if (debounceTimer) {
-    clearTimeout(debounceTimer)
-  }
+  const ownerId = activeSyncUserId
+  if (!ownerId) return
+  const epoch = syncEpoch
+  const snapshot = structuredClone(progress)
+  if (debounceTimer) clearTimeout(debounceTimer)
 
   debounceTimer = setTimeout(() => {
-    if (activeSyncUserId) {
-      pushToCloud(activeSyncUserId, progress)
+    debounceTimer = null
+    if (activeSyncUserId === ownerId && syncEpoch === epoch) {
+      void pushToCloud(ownerId, snapshot)
     }
   }, DEBOUNCE_MS)
 }
 
 function startSync(userId: string): void {
+  if (activeSyncUserId !== userId) stopSync()
   activeSyncUserId = userId
 }
 
 function stopSync(): void {
+  syncEpoch++
   activeSyncUserId = null
   if (debounceTimer) {
     clearTimeout(debounceTimer)

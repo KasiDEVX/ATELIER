@@ -10,3 +10,30 @@ dist/
 .env.local
 
 test-results/
+
+# Environment files (never commit real credentials)
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Local tooling, development and generated test output
+.playwright-mcp/
+playwright-report/
+coverage/
+.vercel/
+*.log
+.DS_Store
+Thumbs.db
+
+# Private internship material (keep on this machine)
+/REPORT/
+/FINAL_INTERNSHIP_REPORT_ATELIER.docx
+/INTERNSHIP_REPORT_AUDIT.md
+
+# Untrimmed Gemini source; keep the five optimized game sound clips
+/src/assets/sounds/Moment_of_Success.mp3
+
+# Keep pre-release security findings private
+/docs/security-audit-2026-12-27.md

@@ -1,6 +1,7 @@
+import { studyDate } from '../utils/studyDate'
 import type { QuestValidationResult } from '../types/validation';
 
-export type SubmissionMethod = 'code' | 'github';
+export type SubmissionMethod = 'code' | 'github' | 'answers';
 
 export interface QuestSubmission {
   /** Which submission method was used for validation */
@@ -27,6 +28,9 @@ export interface ActivityEvent {
 
 export interface UserProgress {
   profileCompleted: boolean;
+  dailyMissions?: import('../lib/dailyMissions').MissionDay;
+  dailyGoalMinutes?: number;
+  experienceLevel?: string;
   displayName: string;
   playerTag: string;
   avatarId: string;
@@ -86,7 +90,7 @@ export const userProgress: UserProgress = {
     weeklyXP: 0,
     weeklyQuestCount: 0,
     weeklyFocusSeries: [0, 0, 0, 0, 0, 0, 0],
-    lastLoginDate: new Date().toISOString().split('T')[0],
+    lastLoginDate: studyDate(),
     lastActivityDate: new Date().toISOString(),
     accountCreatedAt: new Date().toISOString(),
     lastWeeklyReset: (() => {

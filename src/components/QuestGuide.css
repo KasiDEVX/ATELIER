@@ -1,0 +1,25 @@
+.quest-guide {
+  display:flex; align-items:center; gap:18px; padding:14px 18px;
+  margin-top:18px; color:var(--color-ink); background:var(--color-accent-06);
+  border:1px solid var(--color-accent-25); border-radius:16px;
+}
+.quest-guide>svg { flex:none; width:64px; height:auto }
+.quest-guide>div { flex:1 }
+.quest-guide p { font-size:14px; line-height:1.55; color:var(--color-ink-2); margin:3px 0 }
+.quest-guide > button { align-self:flex-start; display:grid; place-items:center; margin:-6px; width:40px; height:40px }
+.guide-action,.guide-toggle { display:inline-flex; align-items:center; gap:6px; color:var(--color-accent); font-size:14px; min-height:36px; font-weight:500 }
+.guide-toggle { margin-top:6px }
+.guide-toggle:hover,.guide-action:hover { text-decoration:underline }
+@media(max-width:600px){
+  .quest-guide { gap:10px; padding:12px; align-items:flex-start }
+  .quest-guide>svg { width:38px }
+  .quest-guide .guide-action { min-height:42px }
+}
+
+.quest-reward { display:flex; align-items:center; gap:14px; color:var(--color-ink); flex:1 1 230px; min-width:0 }
+.quest-reward svg { flex:none; width:56px; height:auto }
+.quest-reward p { margin-top:4px; font-size:14px; color:var(--color-ink-2) }
+@media(prefers-reduced-motion:no-preference) {
+  .quest-reward svg { animation:fox-nod .55s ease-out }
+  @keyframes fox-nod { 0% { transform:translateY(4px) rotate(-8deg) } 55% { transform:translateY(-5px) rotate(4deg) } 100% { transform:none } }
+}

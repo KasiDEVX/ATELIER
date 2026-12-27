@@ -1,0 +1,16 @@
+.study-welcome .goal-pill {
+  display:inline-flex; align-items:center; gap:7px; border:1px solid var(--color-rule);
+  background:var(--color-paper-2); padding:10px 14px; font-size:14px; min-height:44px; color:var(--color-ink); border-radius:24px
+}
+.goal-pill svg { color:var(--color-accent) }
+.study-welcome .goal-pill:hover { border-color:var(--color-accent) }
+.goal-settings { margin:auto; width:min(440px,92vw); color:var(--color-ink); background:var(--color-paper-2); text-align:center; border:1px solid var(--color-rule); border-radius:22px; padding:clamp(18px,4vw,32px) }
+.goal-settings::backdrop { background:#15100ac2 }
+.goal-settings > svg { margin:0 auto 18px }
+.goal-settings h2 { font-size:26px }
+.goal-settings p { color:var(--color-ink-2); font-size:15px; margin:12px 0 20px }
+.goal-settings .goal-close { position:absolute; top:10px; right:10px; display:grid; place-items:center; width:44px; height:44px }
+.goal-settings [role=group] { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:22px }
+.goal-settings [aria-pressed] { min-height:52px; border-radius:12px; border:1px solid var(--color-rule) }
+.goal-settings [aria-pressed=true] { color:var(--color-accent); border-color:currentColor; background:var(--color-accent-08) }
+.goal-settings .study-primary { width:100% }

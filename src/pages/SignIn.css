@@ -1,0 +1,65 @@
+.signin {display:flex;flex-direction:column;min-height:100svh}
+.signin-layout {width:100%;max-width:1120px;flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.85fr);align-items:center;gap:clamp(24px,6vw,92px);margin:auto;padding:clamp(20px,4vh,42px) 0}
+.signin-story {min-width:0;position:relative;padding:clamp(30px,4.5vw,58px);overflow:hidden;border:1px solid var(--color-rule);border-radius:24px;background:radial-gradient(ellipse at 82% 40%,var(--color-accent-12),transparent 60%),var(--color-paper-2)}
+.signin-kicker {display:inline-flex;align-items:center;gap:8px}
+.signin-story h2 {font:600 clamp(38px,5vw,65px)/1 var(--font-display);letter-spacing:-.055em;margin:20px 0 14px;position:relative;z-index:1}
+.signin-story h2 em {font-style:normal;color:var(--color-accent)}
+.signin-story>p {max-width:330px;line-height:1.6;font-size:15px}
+.signin-orbit {position:relative;display:grid;place-items:center;height:clamp(160px,25vh,230px);margin:10px 0}
+.signin-orbit-ring {position:absolute;width:clamp(154px,19vw,210px);aspect-ratio:1;border:1px solid var(--color-accent-25);border-radius:50%;box-shadow:0 0 0 17px var(--color-accent-04),0 0 0 34px var(--color-accent-04)}
+.signin-orbit-ring::before {content:'';position:absolute;inset:17%;border:1px dashed var(--color-accent-30);border-radius:50%}
+.signin-companion {position:relative;width:clamp(115px,14vw,160px);height:auto;filter:drop-shadow(0 12px 15px var(--color-accent-10))}
+.signin-orbit-star,.signin-orbit-chip {position:absolute;display:flex;align-items:center;gap:7px;border:1px solid var(--color-rule);background:var(--color-paper);color:var(--color-accent);padding:8px;border-radius:12px}
+.signin-orbit-star {top:13%;left:calc(50% + 65px);transform:rotate(11deg)}
+.signin-orbit-chip {bottom:10%;right:calc(50% + 43px);font:500 12px var(--font-mono);transform:rotate(-6deg)}
+.signin-journey {display:grid;gap:13px;list-style:none;padding:0;margin:16px 0 0}
+.signin-journey li {display:flex;align-items:center;gap:13px}
+.signin-journey li>span {display:grid;place-items:center;width:39px;height:39px;flex:none;background:var(--color-paper);border:1px solid var(--color-rule);border-radius:11px;color:var(--color-accent)}
+.signin-journey strong {font-size:14px;font-weight:600;letter-spacing:-.015em}
+.signin-journey small {font-size:12px;margin-top:1px;color:var(--color-ink-3)}
+.signin-card {width:100%;min-width:0;max-width:460px;justify-self:center;padding:clamp(22px,3vw,36px);border:1px solid var(--color-rule);border-radius:22px;background:var(--color-paper-2)}
+.signin-card-heading h1 {font:600 clamp(28px,3.3vw,35px)/1.15 var(--font-display);letter-spacing:-.045em;margin:9px 0 8px;outline:none}
+.signin-card-heading p {color:var(--color-ink-2);font-size:15px;margin-bottom:23px}
+.signin-mobile-fox {display:none}
+.signin-providers {display:grid;gap:10px}
+.signin-provider {display:flex;align-items:center;justify-content:center;gap:11px;font-weight:550;font-size:14px}
+.signin-provider svg {flex:none}
+.signin-divider {display:flex;align-items:center;gap:14px;font-size:12px;color:var(--color-ink-3);margin:21px 0}
+.signin-divider::before,.signin-divider::after {content:'';height:1px;background:var(--color-rule);flex:1}
+.signin-card form,.signin-card form>label {display:grid;gap:8px}
+.signin-card form {gap:14px}
+.signin-card label {font-size:14px;font-weight:550}
+.signin-card input,.signin-provider {width:100%;min-width:0;min-height:48px;padding:12px 14px;background:var(--color-paper);border:1px solid var(--color-rule);border-radius:11px;color:var(--color-ink);transition:border-color .16s,background .16s}
+.signin-card input {font:400 16px var(--font-body)}
+.signin-card input::placeholder {color:var(--color-ink-3);font-size:14px}
+.signin-password-label {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:-8px}
+.signin-link {font-size:13px;min-height:44px;color:var(--color-accent);text-align:right}
+.signin-password {display:flex;position:relative;min-width:0}
+.signin-password input {padding-right:52px}
+.signin-password button {position:absolute;right:3px;top:2px;bottom:2px;width:44px;display:grid;place-items:center;color:var(--color-ink-2);border-radius:8px}
+.signin-submit {width:100%;justify-content:space-between;min-height:52px;margin-top:3px;border-radius:11px;font-size:16px}
+.signin-mode {min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:9px 0 0;color:var(--color-accent);font-size:14px;font-weight:550;text-align:center}
+.signin-card-foot {display:flex;justify-content:center;align-items:center;gap:7px;font-size:12px;color:var(--color-ink-3);border-top:1px solid var(--color-rule);padding-top:15px;margin-top:7px;text-align:center}
+.signin-feedback {display:flex;align-items:flex-start;gap:7px;padding:12px;border:1px solid var(--color-success-40);border-radius:10px;background:var(--color-success-08);font-size:13px;color:var(--color-success);overflow-wrap:anywhere}
+.signin-feedback svg {flex:none}
+.signin-feedback.is-error {border-color:var(--color-danger);background:var(--color-danger-08);color:var(--color-danger)}
+.signin :is(button,input):focus-visible {outline:2px solid var(--color-focus);outline-offset:3px}
+.signin button:disabled {opacity:.63;cursor:not-allowed}
+.signin-footer {text-align:center;font-size:12px;color:var(--color-ink-3);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+@media (hover:hover) {.signin :is(.signin-provider,.signin-card input):hover {border-color:var(--color-accent)}.signin :is(.signin-link,.signin-mode):hover {text-decoration:underline;text-underline-offset:4px}}
+@media (max-width:800px) {
+  .signin-layout {display:block;max-width:475px;padding:15px 0}
+  .signin-story {display:none}
+  .signin-card {max-width:none;padding:clamp(18px,5vw,32px)}
+  .signin-mobile-fox {display:block;width:68px;height:auto;margin:0 0 14px}
+  .signin-card-heading p {margin-bottom:18px}
+  .signin-footer {margin-top:auto}
+}
+@media (max-width:365px) {
+  .signin-card {padding:17px 14px}
+  .signin-password-label {flex-wrap:wrap;row-gap:1px}
+  .signin-card-foot {font-size:11px}
+}
+@media (prefers-reduced-motion:reduce) {.signin * {transition:none!important}}
+
+.signin .setup-top {width:100%;flex:none;margin:0 auto}

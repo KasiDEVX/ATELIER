@@ -13,6 +13,7 @@ import type { UserProgress } from '../data/userProgress'
 import { achievements } from '../data/achievements'
 import { learningPath, getQuestById } from '../data/learningPath'
 import { progressService } from '../services/progressService'
+import { getRank } from '../lib/rank'
 
 const ARCHETYPES = [
   { id: 'the-architect', label: 'The Architect', icon: Hexagon, desc: "Master of Structure" },
@@ -81,15 +82,6 @@ function ArchetypeCanvas({ avatarId }: { avatarId: string }) {
       </Canvas>
     </div>
   )
-}
-
-const getRank = (level: number) => {
-  if (level < 5) return 'Novice'
-  if (level < 10) return 'Apprentice'
-  if (level < 20) return 'Journeyman'
-  if (level < 30) return 'Expert'
-  if (level < 50) return 'Master'
-  return 'Grandmaster'
 }
 
 const getNextRank = (level: number) => {

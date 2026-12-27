@@ -1,0 +1,90 @@
+.study-shell { background:var(--color-paper); font-family:var(--font-body) }
+.study-shell button:not(:disabled) { cursor:pointer }
+.study-shell :is(button,a,input,textarea,select,summary):focus-visible { outline:2px solid var(--color-focus); outline-offset:3px }
+.study-shell :is(button,input,textarea,summary) { scroll-margin-block:90px 110px }
+.study-shell aside.glass { border-right:1px solid var(--color-rule-2); border-radius:0 }
+.study-shell aside nav button { font-size:14px; min-height:44px }
+.study-shell aside nav button[data-active=true], .study-shell .mobile-nav-item[data-active=true] { color:var(--color-accent); background:var(--color-accent-08) }
+.study-shell .mobile-nav { backdrop-filter:none; background:var(--color-paper-2) }
+.study-shell .mobile-nav-item { font:500 11px var(--font-body) }
+.study-more { position:absolute; right:0; bottom:calc(100% + 10px); border-radius:14px; padding:8px; background:var(--color-paper-2); border:1px solid var(--color-rule) }
+.study-more button { display:flex; width:100%; align-items:center; gap:12px; padding:12px; font-size:15px }
+.study-primary {
+  display:inline-flex; align-items:center; justify-content:center; gap:12px;
+  min-height:46px; padding:12px 22px; border-radius:10px;
+  font:600 15px/1.4 var(--font-body);
+  color:var(--color-action-ink); background:var(--color-action);
+  box-shadow:0 3px 0 var(--color-action-edge), inset 0 1px 0 #fff3;
+  transition:background .16s ease, box-shadow .1s ease, translate .1s ease;
+}
+@media (hover:hover) {
+  .study-primary:enabled:hover, button:enabled:hover .study-primary { background:var(--color-action-hover) }
+}
+.study-primary:enabled:active, button:enabled:active .study-primary {
+  box-shadow:0 1px 0 var(--color-action-edge);
+  translate:0 2px;
+}
+.study-primary:disabled {
+  background:var(--color-paper-4); color:var(--color-ink-3);
+  box-shadow:none; cursor:not-allowed;
+}
+@media (prefers-reduced-motion:reduce) {
+  .study-primary:enabled:active, button:enabled:active .study-primary { translate:none }
+}
+.study-home { max-width:1120px; margin:auto; font-size:15px; line-height:1.55 }
+.study-welcome,.study-row,.study-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.study-welcome { margin-bottom:22px }
+.study-home h1,.study-home h2 { font-family:var(--font-display); line-height:1.17; font-weight:500; letter-spacing:-.035em }
+.study-home h1 { font-size:clamp(26px,2.2vw,34px) }
+.study-welcome span,.study-meta span,.study-footer button,.study-row button { display:inline-flex; align-items:center; gap:7px }
+.study-welcome span,.study-row button,.study-footer button,.study-row>span:last-child { font-size:14px; color:var(--color-accent) }
+.study-home button:not(.study-primary):enabled:hover { color:var(--color-accent-3) }
+.study-hero { position:relative; isolation:isolate; overflow:hidden; padding:clamp(25px,3vw,44px); background:linear-gradient(110deg,var(--color-paper-2),var(--color-accent-08)); border:1px solid var(--color-accent-soft); border-radius:20px }
+.study-hero img { position:absolute; right:0; bottom:0; height:100%; width:52%; object-fit:cover; object-position:65% center; mask-image:linear-gradient(90deg,transparent,#000 58%); z-index:-1 }
+html[data-theme=light] .study-hero { background:linear-gradient(110deg, #fffdf7, #f8e6c1) }
+html[data-theme=light] .study-hero img { opacity:.77; filter:sepia(.48) saturate(1.6); mix-blend-mode:multiply }
+html[data-theme=light] .study-columns section { box-shadow:0 2px 0 #7b59210a }
+.study-hero>div { width:58% }
+.study-label { font:500 12px/1.5 var(--font-mono); color:var(--color-accent); text-transform:uppercase; letter-spacing:.12em }
+.study-hero h2 { margin:12px 0; font-size:clamp(32px,3.5vw,54px); line-height:1.08 }
+.study-hero p { max-width:53ch; color:var(--color-ink-2); font-size:16px; overflow-wrap:anywhere }
+.study-meta { display:flex; flex-wrap:wrap; margin:24px 0 12px; gap:8px 20px; font-size:14px; color:var(--color-ink-2) }
+.study-meta svg { color:var(--color-accent) }
+.study-meter { height:5px; border-radius:8px; background:var(--color-rule); max-width:390px; overflow:hidden }
+.study-meter span { display:block; height:100%; border-radius:inherit; background:var(--color-accent) }
+.study-hero .study-primary { margin-top:26px }
+.study-columns { display:grid; grid-template-columns:1.4fr 1fr; gap:20px; margin-top:20px }
+.study-columns section { min-width:0; padding:24px 26px; border:1px solid var(--color-rule-2); border-radius:16px; background:var(--color-paper-2) }
+.study-columns h2 { font-size:21px }
+.study-stop { display:flex; align-items:center; gap:15px; width:100%; text-align:left; padding:12px 0; color:var(--color-ink-2) }
+.study-row + .study-stop { margin-top:9px }
+.study-stop i { display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:50%; border:1px solid var(--color-rule) }
+.study-stop>svg { margin-left:auto; flex:none }
+.study-stop small { display:block; color:var(--color-ink-3); font-size:13px }
+.study-stop[data-state=active] { color:var(--color-ink) }
+.study-stop[data-state=active] :is(small,i,svg) { color:var(--color-accent); border-color:currentColor }
+.study-stop[data-state=active] i span { width:10px; height:10px; background:currentColor; border-radius:50% }
+.study-stop[data-state=done] i { color:var(--color-success) }
+.study-values { font-size:14px; color:var(--color-ink-2); margin:25px 0 10px }
+.study-values>span:last-child { color:var(--color-ink-3) }
+.study-week { display:flex; justify-content:space-between; align-items:end; text-align:center; font-size:12px; color:var(--color-ink-3) }
+.study-week i { display:block; width:20px; margin:6px auto; border-radius:4px; background:var(--color-accent-2) }
+.study-footer { margin:24px 2px; font-size:14px; color:var(--color-ink-3) }
+@media(max-width:1150px) { .study-columns section { padding:20px } .study-hero>div { width:65% } }
+@media(max-width:760px) {
+  .study-columns { grid-template-columns:1fr; gap:14px; margin-top:14px }
+  .study-hero>div { width:100% }
+  .study-hero img,html[data-theme=light] .study-hero img { opacity:.13; width:85%; mask-image:linear-gradient(130deg,transparent 20%,black) }
+  .study-hero .study-primary { width:100% }
+  .study-hero { padding:22px }
+  .study-hero p { font-size:15px }
+  .study-meta { gap:8px 14px }
+  .study-welcome { margin-bottom:16px }
+  .study-welcome span { font-size:13px }
+  .study-home h1 { font-size:24px }
+  .study-row button { min-height:36px }
+  .study-shell>div>main { padding:22px 14px 110px }
+}
+
+
+.study-shell .study-stop:disabled { opacity:1 }

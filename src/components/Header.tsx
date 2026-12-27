@@ -1,294 +1,132 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Compass, ChevronDown, LogIn, LogOut, Cloud, CloudOff, Zap, ZapOff } from 'lucide-react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ChevronDown, ChevronRight, Cloud, CloudOff, LogIn, LogOut, Moon, Sun, UserRound, Zap, Volume2, VolumeX } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { AuthModal } from './AuthModal'
 import { syncService } from '../services/syncService'
-
-interface BreadcrumbItem {
-  label: string
-  page?: string
-}
+import { getSoundMuted, hasSoundAssets, setSoundMuted, subscribeSoundMute } from '../lib/soundEffects'
 
 interface HeaderProps {
   currentPage: string
   setCurrentPage: (page: string) => void
-  breadcrumbs: BreadcrumbItem[]
+  breadcrumbs: { label: string, page?: string }[]
   syncing?: boolean
   userDisplayName?: string
   performanceMode?: 'auto' | 'high-performance'
   togglePerformanceMode?: () => void
 }
 
-export function Header({ 
-  currentPage, 
-  setCurrentPage, 
-  breadcrumbs, 
-  syncing, 
-  userDisplayName,
-  performanceMode = 'auto',
-  togglePerformanceMode
+const titles: Record<string, string> = {
+  Dashboard: 'Home', Questline: 'Learning paths', QuestDetail: 'Quest',
+  Mentor: 'AI Mentor', Profile: 'My profile', DeveloperMode: 'Developer panel',
+}
+
+export function Header({
+  currentPage, setCurrentPage, breadcrumbs, syncing, userDisplayName,
+  performanceMode = 'auto', togglePerformanceMode,
 }: HeaderProps) {
   const { user, signOut, loading } = useAuth()
   const { isDark, toggleTheme } = useTheme()
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const account = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
 
-  // Map page names to human-readable names for mobile title
-  const pageTitles: Record<string, string> = {
-    Dashboard: 'Overview',
-    Questline: 'Questlines',
-    QuestDetail: 'Quest Detail',
-    Achievements: 'Achievements',
-    Mentor: 'Mentor',
-    Profile: 'Profile Settings',
-  }
+  useEffect(() => {
+    if (!menuOpen) return
+    function closeOutside(event: Event) {
+      if (!account.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [menuOpen])
 
-  const displayName = userDisplayName || (user?.user_metadata?.full_name) || (user?.email
-    ? user.email.split('@')[0]
-    : 'Traveler')
-
-  // User initials for avatar
-  const initials = displayName.substring(0, 2).toUpperCase()
+  const displayName = userDisplayName?.trim() || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Traveler'
+  const initials = displayName.split(/\s+/).slice(0, 2).map((part: string) => part[0]).join('').toUpperCase()
+  const cloud = syncing || syncService.isSyncing()
+  const SyncIcon = cloud ? Cloud : CloudOff
+  const themeLabel = isDark ? 'Switch to light mode' : 'Switch to dark mode'
+  const ThemeIcon = isDark ? Sun : Moon
+  const performance = performanceMode === 'high-performance'
+  const soundMuted = useSyncExternalStore(subscribeSoundMute, getSoundMuted, () => false)
+  const SoundIcon = soundMuted ? VolumeX : Volume2
 
   return (
     <>
-      <header className="glass sticky top-0 z-20 flex h-16 min-w-0 items-center justify-between border-b border-[var(--color-rule)] px-5 lg:px-10">
-        {/* Mobile Title */}
-        <div className="flex min-w-0 items-center gap-3 lg:hidden">
-          <div
-            className="grid size-8 shrink-0 place-items-center rounded-md gold-fill cursor-pointer"
-            onClick={() => setCurrentPage('Dashboard')}
-          >
-            <Compass size={14} strokeWidth={1.6} />
-          </div>
-          <span className="display truncate text-[15px]">{pageTitles[currentPage] || currentPage}</span>
+      <header className="atelier-topbar">
+        <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
+          <button type="button" className="shrink-0" aria-label="Atelier home" onClick={() => setCurrentPage('Dashboard')}>
+            <img src="/favicon.png" alt="" width={32} height={32} className="rounded-lg"/>
+          </button>
+          <span className="truncate font-medium">{titles[currentPage] || currentPage}</span>
         </div>
 
-        {/* Desktop Breadcrumbs */}
-        <div className="hidden min-w-0 items-center gap-2.5 text-sm text-[var(--color-ink-3)] lg:flex">
-          {breadcrumbs.map((crumb, idx) => (
-            <div key={idx} className="flex items-center gap-2.5">
-              {idx > 0 && <span className="text-[var(--color-rule)]">/</span>}
-              {crumb.page ? (
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage(crumb.page!)}
-                  className="hover:text-[var(--color-ink)] transition-colors cursor-pointer"
-                >
-                  {crumb.label}
-                </button>
-              ) : (
-                <span className={idx === breadcrumbs.length - 1 ? 'truncate text-[var(--color-ink-2)]' : ''}>
-                  {crumb.label}
-                </span>
-              )}
+        <nav className="atelier-trail hidden lg:flex" aria-label="Breadcrumb">
+          {breadcrumbs.map(({label, page}, i) => (
+            <div key={i}>
+              {i > 0 && <ChevronRight size={14} aria-hidden="true"/>}
+              {page ? <button type="button" onClick={() => setCurrentPage(page)}>{label}</button>
+                : <span aria-current="page" className="truncate">{label}</span>}
             </div>
           ))}
-        </div>
+        </nav>
 
-        {/* Actions */}
-        <div className="flex shrink-0 items-center gap-2">
-          {/* Sync indicator */}
-          {user && (
-            <div
-              className="hidden sm:flex items-center gap-1.5"
-              style={{
-                fontSize: 'var(--text-3xs)',
-                fontFamily: 'var(--font-mono)',
-                color: 'var(--color-ink-3)',
-                letterSpacing: 'var(--track-kicker)',
-                textTransform: 'uppercase',
-              }}
-            >
-              {syncing ? (
-                <>
-                  <Cloud size={12} className="text-[var(--color-accent)]" />
-                  <span>Syncing</span>
-                </>
-              ) : syncService.isSyncing() ? (
-                <>
-                  <Cloud size={12} className="text-[var(--color-success)]" />
-                  <span>Synced</span>
-                </>
-              ) : (
-                <>
-                  <CloudOff size={12} />
-                  <span>Local</span>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Theme Toggle — Skiper26-style yin/yang */}
-          <button
-            type="button"
-            onClick={(e) => toggleTheme(e)}
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="btn-icon cursor-pointer text-[var(--color-ink-3)] hover:text-[var(--color-accent)] transition-colors"
-            aria-label="Toggle theme"
-          >
-            <svg viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" className="size-[18px]">
-              <motion.g
-                animate={{ rotate: isDark ? 0 : -180 }}
-                transition={{ ease: 'easeInOut', duration: 0.8 }}
-              >
-                <path
-                  d="M120 67.5C149.25 67.5 172.5 90.75 172.5 120C172.5 149.25 149.25 172.5 120 172.5"
-                  fill="currentColor"
-                />
-                <path
-                  d="M120 67.5C90.75 67.5 67.5 90.75 67.5 120C67.5 149.25 90.75 172.5 120 172.5"
-                  fill={isDark ? 'var(--color-paper)' : 'var(--color-ink)'}
-                />
-              </motion.g>
-              <motion.path
-                animate={{ rotate: isDark ? 0 : 180 }}
-                transition={{ ease: 'easeInOut', duration: 0.8 }}
-                d="M120 3.75C55.5 3.75 3.75 55.5 3.75 120C3.75 184.5 55.5 236.25 120 236.25C184.5 236.25 236.25 184.5 236.25 120C236.25 55.5 184.5 3.75 120 3.75ZM120 214.5V172.5C90.75 172.5 67.5 149.25 67.5 120C67.5 90.75 90.75 67.5 120 67.5V25.5C172.5 25.5 214.5 67.5 214.5 120C214.5 172.5 172.5 214.5 120 214.5Z"
-                fill="currentColor"
-              />
-            </svg>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          {user && <span className="atelier-sync hidden sm:flex">
+            <SyncIcon size={15} strokeWidth={1.7}/>
+            {syncing ? 'Syncing' : cloud ? 'Cloud sync on' : 'Local only'}
+          </span>}
+          <button type="button" onClick={toggleTheme} title={themeLabel} aria-label="Toggle theme" className="atelier-icon">
+            <ThemeIcon size={19} strokeWidth={1.7}/>
           </button>
-
-          <button 
-            type="button" 
-            onClick={togglePerformanceMode}
-            title={performanceMode === 'auto' ? "Switch to High Performance Mode (disable 3D stars)" : "Switch to Default Mode (enable 3D stars)"}
-            className={`btn-icon cursor-pointer ${performanceMode === 'high-performance' ? 'text-[var(--color-accent)] animate-pulse bg-[var(--color-accent-08)]' : 'text-[var(--color-ink-3)]'}`}
-          >
-            {performanceMode === 'high-performance' ? <ZapOff size={15} strokeWidth={1.6} /> : <Zap size={15} strokeWidth={1.6} />}
-          </button>
-
           {!loading && !user ? (
-            /* Not logged in — show Sign In button */
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="btn btn-ghost flex items-center gap-2 cursor-pointer"
-              style={{
-                fontSize: 'var(--text-2xs)',
-                fontFamily: 'var(--font-mono)',
-                height: '36px',
-                padding: '0 var(--space-xs)',
-                borderRadius: 'var(--radius-input)',
-              }}
-            >
-              <LogIn size={14} />
-              <span className="hidden sm:inline">Sign In</span>
+            <button type="button" onClick={() => setAuthModalOpen(true)} className="atelier-account">
+              <LogIn size={16}/> Sign in
             </button>
           ) : (
-            /* Logged in — show user menu */
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setMenuOpen(!menuOpen)}
-                className="row-hover flex items-center gap-2.5 rounded-md border border-[var(--color-rule)] py-1 pl-1 pr-3 text-sm cursor-pointer"
-              >
-                <span className="grid size-7 place-items-center rounded gold-fill mono text-[10px]">{initials}</span>
-                <span className="hidden text-[var(--color-ink-2)] sm:inline">{displayName}</span>
-                <ChevronDown size={13} className="text-[var(--color-ink-3)]" />
+            <div className="relative" ref={account} onKeyDown={event => {
+              if (event.key === 'Escape' && menuOpen) {
+                setMenuOpen(false)
+                trigger.current?.focus()
+              }
+            }}>
+              <button type="button" ref={trigger} onClick={() => setMenuOpen(!menuOpen)}
+                aria-label={'Account for ' + displayName} aria-expanded={menuOpen}
+                aria-controls={menuOpen ? 'atelier-account-options' : undefined} className="atelier-account">
+                <span className="atelier-avatar">{initials}</span>
+                <span className="hidden truncate max-w-36 sm:inline">{displayName}</span>
+                <ChevronDown size={14}/>
               </button>
-
-              {/* Dropdown */}
               {menuOpen && (
-                <div
-                  className="absolute right-0 mt-2 w-48 z-30"
-                  style={{
-                    background: 'var(--color-paper-2)',
-                    border: 'var(--rule-hair) solid var(--color-rule)',
-                    borderRadius: 'var(--radius-input)',
-                    padding: 'var(--space-3xs)',
-                    boxShadow: '0 8px 24px oklch(0% 0 0 / 0.4)',
-                  }}
-                >
-                  {user && (
-                    <div
-                      style={{
-                        padding: 'var(--space-3xs) var(--space-2xs)',
-                        fontSize: 'var(--text-3xs)',
-                        fontFamily: 'var(--font-mono)',
-                        color: 'var(--color-ink-3)',
-                        borderBottom: 'var(--rule-hair) solid var(--color-rule-2)',
-                        marginBottom: 'var(--space-3xs)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {user.email}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCurrentPage('Profile')
-                      setMenuOpen(false)
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 'var(--space-2xs)',
-                      width: '100%',
-                      padding: 'var(--space-3xs) var(--space-2xs)',
-                      fontSize: 'var(--text-2xs)',
-                      color: 'var(--color-ink-2)',
-                      background: 'none',
-                      border: 'none',
-                      borderRadius: 'var(--radius-input)',
-                      cursor: 'pointer',
-                      transition: 'background var(--dur-short) var(--ease-out)',
-                      textAlign: 'left',
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--color-accent-05)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'none'}
-                  >
-                    Profile
+                <div id="atelier-account-options" className="atelier-options">
+                  <div className="truncate">{user?.email || displayName}</div>
+                  <button type="button" onClick={() => { setMenuOpen(false); setCurrentPage('Profile') }}>
+                    <UserRound size={17}/> My profile
                   </button>
-                  {user && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await signOut()
-                        setMenuOpen(false)
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 'var(--space-2xs)',
-                        width: '100%',
-                        padding: 'var(--space-3xs) var(--space-2xs)',
-                        fontSize: 'var(--text-2xs)',
-                        color: 'var(--color-danger)',
-                        background: 'none',
-                        border: 'none',
-                        borderRadius: 'var(--radius-input)',
-                        cursor: 'pointer',
-                        transition: 'background var(--dur-short) var(--ease-out)',
-                        textAlign: 'left',
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'oklch(64% 0.16 25 / 0.06)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'none'}
-                    >
-                      <LogOut size={13} />
-                      Sign Out
-                    </button>
-                  )}
+                  {togglePerformanceMode && <button type="button" role="switch" aria-checked={performance}
+                    aria-label="High performance mode" onClick={togglePerformanceMode}>
+                    <Zap size={17}/> High performance <span>{performance ? 'On' : 'Off'}</span>
+                  </button>}
+                  <button type="button" role="switch" aria-checked={!soundMuted}
+                    aria-label="Sound effects" aria-description={hasSoundAssets ? undefined : 'Sound clips are not installed yet'}
+                    title={hasSoundAssets ? undefined : 'Sound clips are not installed yet'}
+                    onClick={() => setSoundMuted(!soundMuted)}>
+                    <SoundIcon size={17}/> Sound effects <span>{soundMuted ? 'Off' : 'On'}</span>
+                  </button>
+                  {user && <button type="button" onClick={() => { setMenuOpen(false); void signOut() }}>
+                    <LogOut size={17}/> Sign out
+                  </button>}
                 </div>
               )}
             </div>
           )}
         </div>
       </header>
-
-      {/* Close dropdown when clicking outside */}
-      {menuOpen && (
-        <div
-          className="fixed inset-0 z-10"
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
+      {authModalOpen && <AuthModal open onClose={() => setAuthModalOpen(false)}/>}
     </>
   )
 }

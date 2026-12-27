@@ -1,13 +1,18 @@
+import { applyMissions } from '../lib/dailyMissions'
+import { createRewardReceipt, publishRewardReceipt } from '../lib/rewardEvents'
 import { UserProgress, QuestSubmission, SubmissionMethod, userProgress as defaultProgress } from '../data/userProgress'
-import { learningPath, getQuestById, Quest } from '../data/learningPath'
+import { getPathId, getQuestPathId, getPathSections, getQuestById, Quest, type PathId } from '../data/learningPath'
 import { storageService } from './storageService'
 import { syncService } from './syncService'
 import { checkAchievementUnlocks, questCategoryMap, UserStats } from '../lib/achievementEngine'
 import { validationService } from './validationService'
 import { ruleBasedValidator } from './validators/ruleBasedValidator'
+import { validateAnswers } from './validators/answerValidator'
+import { safeGitHubRepoUrl, MAX_SOURCE_CHARS } from '../lib/submissionSecurity'
 
 // In-memory single source of truth, starts with default until hydrated
 let currentUserId: string | null = null
+let accountEpoch = 0
 let activeProgress: UserProgress = { ...defaultProgress }
 
 function getMockHtmlForUrl(url: string): string {
@@ -46,7 +51,44 @@ function getMockHtmlForUrl(url: string): string {
 </form>`;
 }
 
+function isCompleted(progress: UserProgress, questId: string): boolean {
+  return progress.completedQuests.includes(questId) || progress.completedBossQuests.includes(questId)
+}
+
+function getActiveQuestForPath(path: PathId, progress: UserProgress): string {
+  return getPathSections(path).flatMap(section => section.quests)
+    .find(quest => !isCompleted(progress, quest.id))?.id ?? ''
+}
+
+function normalizePath(progress: UserProgress): UserProgress {
+  const path = getPathId(progress.chosenPath)
+  const activeQuest = getActiveQuestForPath(path, progress)
+  const section = getPathSections(path).find(s => s.quests.some(q => q.id === activeQuest))
+  return {
+    ...progress,
+    activeQuest,
+    unlockedQuestlines: section && !progress.unlockedQuestlines.includes(section.category)
+      ? [...progress.unlockedQuestlines, section.category] : progress.unlockedQuestlines
+  }
+}
+
+function exactPass(quest: Quest, submission?: QuestSubmission): boolean {
+  const results = submission?.validationResult?.objectiveResults
+  return submission?.status === 'submitted' && submission.submissionMethod !== 'github' &&
+    submission.validationResult?.questId === quest.id && submission.validationResult.overallVerdict === 'pass' &&
+    quest.objectives.length > 0 && !!results && results.length === quest.objectives.length &&
+    new Set(results.map(result => result.objectiveId)).size === results.length &&
+    quest.objectives.every(objective => results.some(result => result.objectiveId === objective.id && result.verdict === 'pass'))
+}
+
 export const progressService = {
+  getActiveQuestForPath,
+  isActiveAccount(userId: string | undefined): boolean { return !!userId && currentUserId === userId },
+  switchPath(path: PathId): UserProgress {
+    const updated = normalizePath({ ...activeProgress, chosenPath: path })
+    this.saveProgress(updated)
+    return this.getProgress()
+  },
   /**
    * Returns the current user progress.
    */
@@ -57,8 +99,9 @@ export const progressService = {
   /**
    * Saves progress to in-memory state, localStorage, and queues cloud sync.
    */
-  saveProgress(progress: UserProgress): void {
-    activeProgress = { ...progress }
+  saveProgress(progress: UserProgress, completedQuestId?: string): void {
+    const before = activeProgress
+    activeProgress = applyMissions(activeProgress, normalizePath(progress))
     if (currentUserId) {
       storageService.saveProgress(currentUserId, activeProgress)
     } else {
@@ -66,6 +109,7 @@ export const progressService = {
     }
     // Queue background cloud sync (no-op if not authenticated)
     syncService.queuePush(activeProgress)
+    if (currentUserId) publishRewardReceipt(currentUserId, createRewardReceipt(before, activeProgress, completedQuestId))
   },
 
   /**
@@ -80,14 +124,17 @@ export const progressService = {
    * Returns the next quest ID (or "" if none remains).
    */
   unlockNextQuest(questId: string): string {
-    const allQuests = learningPath.flatMap(section => section.quests)
+    const path = getQuestPathId(questId)
+    if (!path) return ''
+    const sections = getPathSections(path)
+    const allQuests = sections.flatMap(section => section.quests)
     const currentIndex = allQuests.findIndex(q => q.id === questId)
     const nextQuest = currentIndex !== -1 && currentIndex + 1 < allQuests.length
       ? allQuests[currentIndex + 1]
       : null
 
     if (nextQuest) {
-      const section = learningPath.find(s => s.quests.some(q => q.id === nextQuest.id))
+      const section = sections.find(s => s.quests.some(q => q.id === nextQuest.id))
       if (section && !activeProgress.unlockedQuestlines.includes(section.category)) {
         activeProgress.unlockedQuestlines = [...activeProgress.unlockedQuestlines, section.category]
       }
@@ -102,7 +149,10 @@ export const progressService = {
    */
   completeQuest(questId: string): UserProgress {
     const quest = getQuestById(questId)
-    if (!quest) return activeProgress
+    if (!quest || isCompleted(activeProgress, questId)) return activeProgress
+    const path = getQuestPathId(questId)
+    if (!path || getPathId(activeProgress.chosenPath) !== path || getActiveQuestForPath(path, activeProgress) !== questId) return activeProgress
+    if (!exactPass(quest, activeProgress.submissions?.[questId])) return activeProgress
 
     const newXp = activeProgress.xp + quest.xpReward
     const newLevel = this.calculateLevel(newXp)
@@ -138,11 +188,8 @@ export const progressService = {
       }
     }
 
-    // Mock usedHints as false by default for completed quests
+    // No hint telemetry is available: unknown is not a hint-free completion.
     const usedHints: Record<string, boolean> = {};
-    for (const qId of newCompletedQuests) {
-      usedHints[qId] = false;
-    }
 
     // Construct UserStats representing this potential next state (excluding newly unlocked achievements yet)
     const userStats: UserStats = {
@@ -150,8 +197,8 @@ export const progressService = {
       xp: newXp,
       completedQuests: newCompletedQuests,
       completedBossQuests: newCompletedBossQuests,
-      currentStreak: 12, // default streak matching main dashboard hook
-      longestStreak: 12,
+      currentStreak: activeProgress.stats.currentStreak,
+      longestStreak: activeProgress.stats.longestStreak,
       unlockedAchievements: activeProgress.unlockedAchievements || [],
       usedHints,
       completedCategories
@@ -177,12 +224,19 @@ export const progressService = {
       ...activeProgress,
       level: finalLevel,
       xp: finalXp,
-      activeQuest: nextQuestId,
+      activeQuest: path === getPathId(activeProgress.chosenPath) ? nextQuestId : activeProgress.activeQuest,
       completedQuests: newCompletedQuests,
       unlockedQuestlines: [...activeProgress.unlockedQuestlines],
       completedBossQuests: newCompletedBossQuests,
       unlockedAchievements: finalUnlockedAchievements,
-      submissions: { ...(activeProgress.submissions || {}) },
+      submissions: {
+        ...activeProgress.submissions,
+        ...(activeProgress.submissions?.[questId] ? { [questId]: {
+          ...activeProgress.submissions[questId],
+          status: 'completed' as const,
+          completedAt: new Date().toISOString()
+        }} : {})
+      },
       stats: {
         ...(activeProgress.stats || {}),
         questsCompleted: newCompletedQuests.length,
@@ -190,8 +244,8 @@ export const progressService = {
       }
     }
 
-    this.saveProgress(updatedProgress)
-    return updatedProgress
+    this.saveProgress(updatedProgress, questId)
+    return this.getProgress()
   },
 
   /**
@@ -261,42 +315,12 @@ export const progressService = {
    * Helper to resolve the state of a given quest.
    */
   getQuestState(quest: Quest, progress: UserProgress): 'done' | 'active' | 'available' | 'locked' {
-    const section = learningPath.find(s => s.quests.some(q => q.id === quest.id))
-    if (!section) return 'locked'
-
-    if (!this.isQuestlineUnlocked(section.category, progress)) {
-      return 'locked'
-    }
-
-    if (
-      progress.completedQuests.includes(quest.id) ||
-      (quest.isBossQuest && progress.completedBossQuests.includes(quest.id))
-    ) {
-      return 'done'
-    }
-
-    if (quest.id === progress.activeQuest) {
-      return 'active'
-    }
-
-    const isBoss = quest.isBossQuest || quest.id.includes('boss')
-    if (isBoss) {
-      const nonBossQuests = section.quests.filter(q => !(q.isBossQuest || q.id.includes('boss')))
-      const allNonBossCompleted = nonBossQuests.every(q => progress.completedQuests.includes(q.id))
-      return allNonBossCompleted ? 'available' : 'locked'
-    }
-
-    const questIndex = section.quests.findIndex(q => q.id === quest.id)
-    if (questIndex === 0) {
-      return 'available'
-    }
-
-    const prevQuest = section.quests[questIndex - 1]
-    if (progress.completedQuests.includes(prevQuest.id)) {
-      return 'available'
-    }
-
-    return 'locked'
+    const path = getQuestPathId(quest.id)
+    if (!path) return 'locked'
+    if (isCompleted(progress, quest.id)) return 'done'
+    const next = getActiveQuestForPath(path, progress)
+    if (quest.id !== next) return 'locked'
+    return getPathId(progress.chosenPath) === path ? 'active' : 'available'
   },
 
   /**
@@ -312,17 +336,37 @@ export const progressService = {
     sourceCode?: string;
     sourceLanguage?: string;
     githubUrl?: string;
+    answers?: Record<string, string>;
   }): Promise<UserProgress> {
+    const ownerId = currentUserId
+    const epoch = accountEpoch
     // Register the real rule-based validator
     validationService.registerValidator(ruleBasedValidator)
 
     const quest = getQuestById(questId)
     if (!quest) return activeProgress
 
-    const { sourceCode, sourceLanguage, githubUrl } = input
+    const path = getQuestPathId(questId)
+    if (!path || isCompleted(activeProgress, questId) || getPathId(activeProgress.chosenPath) !== path || getActiveQuestForPath(path, activeProgress) !== questId) return activeProgress
+    if (path !== 'frontend') {
+      if (!input.answers || input.sourceCode || input.githubUrl) return activeProgress
+      const attemptNumber = (activeProgress.submissions?.[questId]?.validationResult?.attemptNumber ?? 0) + 1
+      const validationResult = validateAnswers(quest, input.answers, attemptNumber)
+      const submission: QuestSubmission = {
+        submissionMethod: 'answers', status: 'submitted',
+        submittedAt: new Date().toISOString(), validationResult
+      }
+      this.saveProgress({ ...activeProgress, submissions: { ...activeProgress.submissions, [questId]: submission } })
+      return this.getProgress()
+    }
+    const { sourceCode, sourceLanguage } = input
+    if ((sourceCode !== undefined && (typeof sourceCode !== 'string' || sourceCode.length > MAX_SOURCE_CHARS)) ||
+        (sourceLanguage !== undefined && (typeof sourceLanguage !== 'string' || !['html','css','javascript','react','jsx'].includes(sourceLanguage.toLowerCase())))) return activeProgress
+    const githubUrl = input.githubUrl ? safeGitHubRepoUrl(input.githubUrl) ?? undefined : undefined
+    if (input.githubUrl && !githubUrl) return activeProgress
 
     // Guard: at least one method required
-    if (!sourceCode?.trim() && !githubUrl?.trim()) return activeProgress
+    if (!sourceCode?.trim() && !githubUrl) return activeProgress
 
     // Determine which source to use for validation
     // Rule 4: If both provided, prefer code submission
@@ -354,7 +398,7 @@ export const progressService = {
       questId,
       category,
       submissionUrl: githubUrl || 'code-submission',
-      attemptNumber: 1,
+      attemptNumber: (activeProgress.submissions[questId]?.validationResult?.attemptNumber ?? 0) + 1,
       sourceContent: validationSource
     }
 
@@ -365,6 +409,9 @@ export const progressService = {
       context
     )
 
+    if (ownerId !== currentUserId || epoch !== accountEpoch ||
+        getActiveQuestForPath(path, activeProgress) !== questId || getPathId(activeProgress.chosenPath) !== path ||
+        isCompleted(activeProgress, questId)) return this.getProgress()
     const submission: QuestSubmission = {
       submissionMethod,
       ...(githubUrl ? { url: githubUrl } : {}),
@@ -383,7 +430,7 @@ export const progressService = {
     }
 
     this.saveProgress(updatedProgress)
-    return updatedProgress
+    return this.getProgress()
   },
 
   /**
@@ -392,28 +439,17 @@ export const progressService = {
    */
   completeSubmittedQuest(questId: string): UserProgress {
     const submission = activeProgress.submissions?.[questId]
-    if (!submission || submission.status !== 'submitted') {
+    const quest = getQuestById(questId)
+    const path = getQuestPathId(questId)
+    if (!quest || !path || !submission || submission.status !== 'submitted' ||
+        submission.submissionMethod === 'github' || !submission.validationResult || !validationService.canComplete(submission.validationResult) ||
+        isCompleted(activeProgress, questId) || getPathId(activeProgress.chosenPath) !== path || getActiveQuestForPath(path, activeProgress) !== questId ||
+        !exactPass(quest, submission)) {
       return activeProgress
     }
 
-    // Delegate to existing completeQuest for XP, level, achievements
-    const progressAfterComplete = this.completeQuest(questId)
-
-    // Mark submission as completed
-    const updatedProgress: UserProgress = {
-      ...progressAfterComplete,
-      submissions: {
-        ...(progressAfterComplete.submissions || {}),
-        [questId]: {
-          ...submission,
-          status: 'completed',
-          completedAt: new Date().toISOString()
-        }
-      }
-    }
-
-    this.saveProgress(updatedProgress)
-    return updatedProgress
+    // One atomic local save awards XP and marks the validated submission complete.
+    return this.completeQuest(questId)
   },
 
   /**
@@ -428,10 +464,14 @@ export const progressService = {
    * update in-memory state. Returns the hydrated progress.
    */
   async hydrateFromCloud(userId: string): Promise<UserProgress> {
+    const epoch = ++accountEpoch
+    syncService.stopSync()
+    if (currentUserId !== userId) activeProgress = structuredClone(defaultProgress)
     currentUserId = userId
     const hydrated = await syncService.hydrate(userId)
-    activeProgress = { ...hydrated }
-    return activeProgress
+    if (currentUserId !== userId || accountEpoch !== epoch) return this.getProgress()
+    activeProgress = normalizePath(hydrated)
+    return this.getProgress()
   },
 
   /**
@@ -442,6 +482,9 @@ export const progressService = {
       syncService.startSync(userId)
     } else {
       syncService.stopSync()
+      accountEpoch++
+      currentUserId = null
+      activeProgress = structuredClone(defaultProgress)
     }
   }
 }

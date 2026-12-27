@@ -71,7 +71,7 @@ function runTests() {
   const unlocks5Quests = checkAchievementUnlocks(stats5Quests);
   
   const unlockedIds5Quests = unlocks5Quests.map(r => r.achievement.id);
-  assert(unlockedIds5Quests.includes("ach-prog-001"), "Should unlock First Blood (ach-prog-001)");
+  assert(unlockedIds5Quests.includes("ach-prog-001"), "Should unlock First Steps (ach-prog-001)");
   assert(unlockedIds5Quests.includes("ach-prog-002"), "Should unlock Finding My Footing (ach-prog-002)");
   assert(!unlockedIds5Quests.includes("ach-prog-003"), "Should NOT unlock Ten Deep (ach-prog-003)");
 

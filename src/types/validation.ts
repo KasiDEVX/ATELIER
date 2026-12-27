@@ -249,6 +249,8 @@ export interface ObjectiveValidationResult {
   reviewerNotes?: string;
   /** Evidence artifacts supporting the verdict */
   evidence?: AnyValidationEvidence[];
+  /** Deterministic generated practice variant used for review. */
+  answerVariant?: { version: 1; index: number; signature: string };
   /** When this objective was validated */
   validatedAt?: string;
 }

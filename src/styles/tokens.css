@@ -1,56 +1,56 @@
-/* Hallmark · tokens · genre: atmospheric · design-system: custom
- * paper oklch(8% 0.005 60) · accent oklch(78% 0.12 82)
- * axes: paper-band=dark · display-style=roman-serif · accent-hue=warm
- */
+/* Shared by onboarding and the learning workspace. */
 :root {
-  /* paper — deep jet with a hint of warm so gold can sit on it without vibrating */
-  --color-paper:    oklch(8% 0.005 60);
-  --color-paper-2:  oklch(12% 0.008 60);
-  --color-paper-3:  oklch(16% 0.010 60);
-  --color-paper-4:  oklch(22% 0.012 60);
+  color-scheme: dark;
+  --color-paper: #191816;
+  --color-paper-2: #22211e;
+  --color-paper-3: #2b2925;
+  --color-paper-4: #36322c;
+  --color-glass: #1e1d1bf7;
+  --color-ink: #eee8db;
+  --color-ink-2: #ccc5b8;
+  --color-ink-3: #aba496;
+  --color-rule: #454038;
+  --color-rule-2: #38352f;
 
-  /* ink — warm off-white so it reads as ivory, not blue */
-  --color-ink:      oklch(94% 0.012 80);
-  --color-ink-2:    oklch(74% 0.014 75);
-  --color-ink-3:    oklch(52% 0.012 70);
+  /* Keep small gold text and larger button fills independently adjustable. */
+  --color-accent: #dfbc80;
+  --color-accent-2: #bf9758;
+  --color-accent-3: #e9cc9b;
+  --color-accent-soft: #665238;
+  --color-accent-ink: #272016;
+  --color-action: var(--color-accent);
+  --color-action-hover: var(--color-accent-3);
+  --color-action-edge: #987038;
+  --color-action-ink: #272016;
+  --color-success: #9abda1;
+  --color-danger: #e39c88;
+  --color-warn: #e7b26b;
+  --color-focus: #f0c984;
 
-  /* rule — hairline champagne, never white */
-  --color-rule:     oklch(36% 0.022 75);
-  --color-rule-2:   oklch(26% 0.018 72);
-
-  /* accent — gold family: champagne + antique + gilt + honey */
-  --color-accent:        oklch(78% 0.12 82);   /* champagne, primary */
-  --color-accent-2:      oklch(58% 0.13 75);   /* antique gold, depth */
-  --color-accent-3:      oklch(88% 0.08 88);   /* gilt, highlights */
-  --color-accent-soft:   oklch(36% 0.06 78);   /* gold-shadow for fills */
-  --color-accent-ink:    oklch(14% 0.02 70);   /* dark on gold */
-
-  /* status — kept tonal, no neon */
-  --color-success: oklch(68% 0.10 150);
-  --color-warn:    oklch(72% 0.13 70);
-  --color-danger:  oklch(64% 0.16 25);
-
-  --color-focus: oklch(82% 0.14 85);
-  --color-transparent: oklch(0% 0 0 / 0);
-  --color-mask: oklch(0% 0 0);
-  --color-glass: oklch(11% 0.006 60 / 0.82);
-  --color-accent-04: oklch(78% 0.12 82 / 0.04);
-  --color-accent-05: oklch(78% 0.12 82 / 0.05);
-  --color-accent-06: oklch(78% 0.12 82 / 0.06);
-  --color-accent-07: oklch(78% 0.12 82 / 0.07);
-  --color-accent-08: oklch(78% 0.12 82 / 0.08);
-  --color-accent-10: oklch(78% 0.12 82 / 0.10);
-  --color-accent-12: oklch(78% 0.12 82 / 0.12);
-  --color-accent-15: oklch(78% 0.12 82 / 0.15);
-  --color-accent-25: oklch(78% 0.12 82 / 0.25);
-  --color-accent-35: oklch(78% 0.12 82 / 0.35);
-  --color-accent-40: oklch(78% 0.12 82 / 0.40);
-  --color-accent-55: oklch(78% 0.12 82 / 0.55);
-  --color-accent-deep-45: oklch(58% 0.13 75 / 0.45);
-  --color-accent-deep-60: oklch(58% 0.13 75 / 0.60);
-  --color-accent-deep-70: oklch(58% 0.13 75 / 0.70);
-  --color-success-08: oklch(68% 0.10 150 / 0.08);
-  --color-success-40: oklch(68% 0.10 150 / 0.40);
+  --color-transparent: transparent;
+  --color-mask: #000;
+  --color-accent-rgb: 223, 188, 128;
+  --color-accent-04: rgba(var(--color-accent-rgb), 0.04);
+  --color-accent-05: rgba(var(--color-accent-rgb), 0.05);
+  --color-accent-06: rgba(var(--color-accent-rgb), 0.06);
+  --color-accent-07: rgba(var(--color-accent-rgb), 0.07);
+  --color-accent-08: rgba(var(--color-accent-rgb), 0.08);
+  --color-accent-10: rgba(var(--color-accent-rgb), 0.10);
+  --color-accent-12: rgba(var(--color-accent-rgb), 0.12);
+  --color-accent-15: rgba(var(--color-accent-rgb), 0.15);
+  --color-accent-20: rgba(var(--color-accent-rgb), 0.20);
+  --color-accent-25: rgba(var(--color-accent-rgb), 0.25);
+  --color-accent-30: rgba(var(--color-accent-rgb), 0.30);
+  --color-accent-35: rgba(var(--color-accent-rgb), 0.35);
+  --color-accent-40: rgba(var(--color-accent-rgb), 0.40);
+  --color-accent-50: rgba(var(--color-accent-rgb), 0.50);
+  --color-accent-55: rgba(var(--color-accent-rgb), 0.55);
+  --color-accent-deep-45: color-mix(in srgb, var(--color-accent-2) 45%, transparent);
+  --color-accent-deep-60: color-mix(in srgb, var(--color-accent-2) 60%, transparent);
+  --color-accent-deep-70: color-mix(in srgb, var(--color-accent-2) 70%, transparent);
+  --color-success-08: color-mix(in srgb, var(--color-success) 8%, transparent);
+  --color-success-40: color-mix(in srgb, var(--color-success) 40%, transparent);
+  --color-danger-08: color-mix(in srgb, var(--color-danger) 8%, transparent);
 
   /* fonts */
   --font-display: "Space Grotesk", "Geist", "Inter", sans-serif;
@@ -107,52 +107,32 @@
   --dur-cinematic: 1200ms;
 }
 
-/* ─── Light Mode Overrides ──────────────────────────────────── */
+/* Warm parchment, raised ivory panels and honey-coloured controls. */
 html[data-theme="light"] {
-  /* paper — warm ivory, not clinical white */
-  --color-paper:    oklch(97% 0.006 80);
-  --color-paper-2:  oklch(94% 0.008 78);
-  --color-paper-3:  oklch(90% 0.010 76);
-  --color-paper-4:  oklch(86% 0.012 74);
+  color-scheme: light;
+  --color-paper: #f6f2e9;
+  --color-paper-2: #fffdf8;
+  --color-paper-3: #efe9dc;
+  --color-paper-4: #e7dfcf;
+  --color-glass: #fffdf8f5;
+  --color-ink: #2f291f;
+  --color-ink-2: #504837;
+  --color-ink-3: #675f52;
+  --color-rule: #d2c7b4;
+  --color-rule-2: #e2d9c9;
 
-  /* ink — deep warm charcoal */
-  --color-ink:      oklch(18% 0.010 60);
-  --color-ink-2:    oklch(38% 0.012 65);
-  --color-ink-3:    oklch(55% 0.010 68);
-
-  /* rule — soft warm gray */
-  --color-rule:     oklch(82% 0.008 78);
-  --color-rule-2:   oklch(88% 0.006 80);
-
-  /* accent — same gold family, deepened slightly for contrast on cream */
-  --color-accent:        oklch(62% 0.14 78);
-  --color-accent-2:      oklch(50% 0.14 72);
-  --color-accent-3:      oklch(72% 0.10 82);
-  --color-accent-soft:   oklch(78% 0.06 80);
-  --color-accent-ink:    oklch(98% 0.005 80);
-
-  /* status — slightly deepened for contrast */
-  --color-success: oklch(48% 0.12 150);
-  --color-warn:    oklch(58% 0.14 70);
-  --color-danger:  oklch(52% 0.18 25);
-
-  --color-focus: oklch(62% 0.14 78);
-  --color-glass: oklch(97% 0.006 80 / 0.82);
-  --color-accent-04: oklch(62% 0.14 78 / 0.04);
-  --color-accent-05: oklch(62% 0.14 78 / 0.05);
-  --color-accent-06: oklch(62% 0.14 78 / 0.06);
-  --color-accent-07: oklch(62% 0.14 78 / 0.07);
-  --color-accent-08: oklch(62% 0.14 78 / 0.08);
-  --color-accent-10: oklch(62% 0.14 78 / 0.10);
-  --color-accent-12: oklch(62% 0.14 78 / 0.12);
-  --color-accent-15: oklch(62% 0.14 78 / 0.15);
-  --color-accent-25: oklch(62% 0.14 78 / 0.25);
-  --color-accent-35: oklch(62% 0.14 78 / 0.35);
-  --color-accent-40: oklch(62% 0.14 78 / 0.40);
-  --color-accent-55: oklch(62% 0.14 78 / 0.55);
-  --color-accent-deep-45: oklch(50% 0.14 72 / 0.45);
-  --color-accent-deep-60: oklch(50% 0.14 72 / 0.60);
-  --color-accent-deep-70: oklch(50% 0.14 72 / 0.70);
-  --color-success-08: oklch(48% 0.12 150 / 0.08);
-  --color-success-40: oklch(48% 0.12 150 / 0.40);
+  --color-accent: #795017;
+  --color-accent-2: #a87322;
+  --color-accent-3: #633f0e;
+  --color-accent-soft: #d6b77e;
+  --color-accent-ink: #fffdf8;
+  --color-accent-rgb: 187, 124, 19;
+  --color-action: #f0bd62;
+  --color-action-hover: #f5c971;
+  --color-action-edge: #b27923;
+  --color-action-ink: #35230a;
+  --color-success: #29654c;
+  --color-warn: #855012;
+  --color-danger: #963e32;
+  --color-focus: #83500c;
 }

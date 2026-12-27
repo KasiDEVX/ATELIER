@@ -1,3 +1,4 @@
+import { studyDate } from '../utils/studyDate'
 import { useEffect, useRef } from 'react';
 import { UserProgress } from '../data/userProgress';
 
@@ -21,9 +22,18 @@ function getDayOfWeekIndex(d: Date) {
 
 export function useActivityTracker(
   userProgress: UserProgress,
-  updateProfile: (data: Partial<UserProgress>) => void
+  updateProfile: (data: Partial<UserProgress>) => void,
+  enabled: boolean,
+  studying: boolean
 ) {
   const lastActivityRef = useRef<number>(Date.now());
+  const studyingRef = useRef(studying)
+  const elapsed = useRef(0)
+  useEffect(() => {
+    studyingRef.current = studying
+    if (!enabled) elapsed.current = 0
+    if (studying) lastActivityRef.current = Date.now()
+  }, [studying, enabled])
   const latestStatsRef = useRef(userProgress.stats);
 
   useEffect(() => {
@@ -52,9 +62,10 @@ export function useActivityTracker(
 
   // Daily Rollover Logic (Runs once per day effectively, checks hourly)
   useEffect(() => {
+    if (!enabled) return
     const checkRollovers = () => {
       const now = new Date();
-      const todayStr = now.toISOString().split('T')[0];
+      const todayStr = studyDate(now);
       const currentMondayStr = getMonday(now);
       
       const newStats = { ...latestStatsRef.current };
@@ -93,41 +104,35 @@ export function useActivityTracker(
       }
 
       if (updated) {
+        latestStatsRef.current = newStats
         updateProfile({ stats: newStats });
       }
     };
 
     checkRollovers(); // Check immediately on mount
     
-    // Re-check periodically in case they leave the app open overnight
-    const rolloverInterval = setInterval(checkRollovers, 60 * 60 * 1000); // every hour
-    return () => clearInterval(rolloverInterval);
-  }, [updateProfile]);
 
-  // Active time interval (Accumulates study time)
-  useEffect(() => {
+    // Accumulate visible study time across navigation, including short sessions.
+    let lastTick = Date.now()
     const interval = setInterval(() => {
-      const currentTime = Date.now();
-      const timeSinceLastActivity = currentTime - lastActivityRef.current;
-      
-      if (timeSinceLastActivity <= ACTIVITY_TIMEOUT_MS) {
-        const newStats = { ...latestStatsRef.current };
-        const dayIndex = getDayOfWeekIndex(new Date());
+      const now = Date.now()
+      const delta = now - lastTick
+      lastTick = now
+      checkRollovers()
+      if (!studyingRef.current || document.hidden || now - lastActivityRef.current > ACTIVITY_TIMEOUT_MS) return
+      elapsed.current += Math.min(5000, Math.max(0, delta))
+      if (elapsed.current < SAVE_INTERVAL_MS) return
+      elapsed.current -= SAVE_INTERVAL_MS
 
-        newStats.totalStudyMinutes += 1;
-        newStats.weeklyStudyMinutes += 1;
-        
-        // Deep copy the array to mutate it safely
-        const newSeries = [...newStats.weeklyFocusSeries] as [number, number, number, number, number, number, number];
-        newSeries[dayIndex] += 1;
-        newStats.weeklyFocusSeries = newSeries;
-        
-        newStats.lastActivityDate = new Date().toISOString();
-
-        updateProfile({ stats: newStats });
-      }
-    }, SAVE_INTERVAL_MS);
-
-    return () => clearInterval(interval);
-  }, [updateProfile]);
+      const stats = { ...latestStatsRef.current }
+      stats.totalStudyMinutes++
+      stats.weeklyStudyMinutes++
+      stats.weeklyFocusSeries = [...stats.weeklyFocusSeries]
+      stats.weeklyFocusSeries[getDayOfWeekIndex(new Date())]++
+      stats.lastActivityDate = new Date().toISOString()
+      latestStatsRef.current = stats
+      updateProfile({ stats })
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [enabled, updateProfile])
 }
