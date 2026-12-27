@@ -1,0 +1,33 @@
+.aptitude-notebook,.aptitude-hints {
+  border:1px solid var(--color-rule);
+  border-radius:12px;
+  background:var(--color-paper);
+  min-width:0;
+}
+.aptitude-notebook summary,.aptitude-hints summary {
+  display:flex; align-items:center; gap:8px;
+  cursor:pointer; list-style:none; padding:14px;
+  color:var(--color-accent); font-size:.875rem; font-weight:600;
+}
+.aptitude-notebook summary::-webkit-details-marker,.aptitude-hints summary::-webkit-details-marker {display:none}
+.aptitude-notebook summary span,.aptitude-hints summary span {margin-left:auto;color:var(--color-ink-2);font-size:.75rem;font-weight:400;white-space:nowrap}
+.aptitude-notebook summary:focus-visible,.aptitude-hints summary:focus-visible,.aptitude-hint-next:focus-visible {outline:2px solid var(--color-accent);outline-offset:2px}
+.aptitude-notebook-items,.aptitude-hint-body {display:grid;gap:14px;padding:0 14px 14px;color:var(--color-ink-2);font-size:.875rem;line-height:1.5}
+.aptitude-notebook-items > div + div,.aptitude-hint-body > div {border-top:1px solid var(--color-rule);padding-top:10px}
+.aptitude-aid-topic {font-size:.75rem; font-weight:700; letter-spacing:.04em; color:var(--color-accent);margin-bottom:5px}
+.aptitude-formula {white-space:normal;overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace; color:var(--color-ink);padding:8px;border-radius:6px;background:var(--color-accent-08);margin:5px 0}
+.aptitude-aid-copy {font-size:.8125rem;line-height:1.5}
+.aptitude-hint-next {display:flex;align-items:center;gap:6px;justify-self:start;color:var(--color-accent);font-weight:600;cursor:pointer;min-height:36px;text-align:left}
+.aptitude-variant-tag {display:inline-flex;align-items:center;gap:5px;color:var(--color-ink-2);font-size:.72rem;padding:4px 7px;border:1px solid var(--color-rule);border-radius:999px}
+.aptitude-option-correct {border-color:var(--color-success);background:var(--color-success-08)}
+.aptitude-option-wrong {border-color:var(--color-danger);background:var(--color-danger-08)}
+
+
+.aptitude-question-formula {border:1px solid var(--color-rule);border-radius:12px;background:var(--color-paper);font-size:.875rem}
+.aptitude-question-formula summary {display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 12px;cursor:pointer;color:var(--color-accent);font-weight:600;list-style:none}
+.aptitude-question-formula summary::-webkit-details-marker {display:none}
+.aptitude-question-formula summary::after {content:'+';margin-left:auto;font-size:1.2rem}
+.aptitude-question-formula[open] summary::after {content:'−'}
+.aptitude-question-formula summary span {font-weight:400;color:var(--color-ink-2);font-size:.75rem}
+.aptitude-question-formula summary:focus-visible {outline:2px solid var(--color-accent);outline-offset:2px;border-radius:10px}
+.aptitude-question-formula > div {padding:0 12px 12px;color:var(--color-ink-2);line-height:1.5}

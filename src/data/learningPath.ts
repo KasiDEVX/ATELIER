@@ -1,4 +1,17 @@
+import { cChapterChallenge, cppChapterChallenge } from './chapterChallenges'
 import type { ObjectiveValidationConfig, ValidationProfileId } from '../types/validation';
+import { cQuests } from './cQuests';
+import { cppQuests } from './cppQuests';
+import { aptitudeQuests } from './aptitudeQuests';
+
+export type PathId = 'frontend' | 'c' | 'cpp' | 'aptitude';
+export type QuestCategory = 'HTML' | 'CSS' | 'JavaScript' | 'React' | 'C' | 'C++' | 'Aptitude';
+export interface AnswerConfig {
+  kind: 'choice' | 'text' | 'number';
+  expected: string;
+  choices?: string[];
+  explanation: string;
+}
 
 export type Difficulty = "Novice" | "Apprentice" | "Journeyman" | "Expert" | "Boss";
 
@@ -14,6 +27,7 @@ export interface Objective {
   hint?: ObjectiveHint;
   completed?: boolean;
   validation?: ObjectiveValidationConfig;
+  answer?: AnswerConfig;
 }
 
 export interface Quest {
@@ -29,7 +43,7 @@ export interface Quest {
 }
 
 export interface QuestSection {
-  category: "HTML" | "CSS" | "JavaScript" | "React";
+  category: QuestCategory;
   quests: Quest[];
 }
 
@@ -2876,7 +2890,30 @@ export const getQuestsByDifficulty = (difficulty: Difficulty): Quest[] =>
     section.quests.filter((q) => q.difficulty === difficulty)
   );
 
+export const pathLabels: Record<PathId, string> = {
+  frontend: 'Frontend Development',
+  c: 'C Programming',
+  cpp: 'C++ Programming',
+  aptitude: 'Interview Aptitude',
+};
+
+export const learningPaths: Record<PathId, QuestSection[]> = {
+  frontend: learningPath,
+  c: [{ category: 'C', quests: [...cQuests, cChapterChallenge] }],
+  cpp: [{ category: 'C++', quests: [...cppQuests, cppChapterChallenge] }],
+  aptitude: [{ category: 'Aptitude', quests: aptitudeQuests }],
+};
+
+export const allQuestSections = Object.values(learningPaths).flat();
+export const getPathId = (chosenPath: string): PathId =>
+  (Object.keys(pathLabels) as PathId[]).find(id =>
+    id === chosenPath || pathLabels[id] === chosenPath) ?? 'frontend';
+export const getPathSections = (path: PathId): QuestSection[] => learningPaths[path];
+export const getQuestPathId = (questId: string): PathId | undefined =>
+  (Object.keys(learningPaths) as PathId[]).find(path =>
+    learningPaths[path].some(s => s.quests.some(q => q.id === questId)));
+
 export const getQuestById = (id: string): Quest | undefined =>
-  learningPath.flatMap((s) => s.quests).find((q) => q.id === id);
+  allQuestSections.flatMap((s) => s.quests).find((q) => q.id === id);
 
 export default learningPath;

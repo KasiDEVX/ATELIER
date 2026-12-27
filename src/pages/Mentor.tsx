@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Send, ShieldAlert, Bot } from 'lucide-react'
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import { askMentor, MentorRequestError } from '../lib/mentorClient'
 import { UserProgress } from '../data/userProgress'
 import { getQuestById } from '../data/learningPath'
 
@@ -49,12 +49,6 @@ export function Mentor({ userProgress, updateProfile }: MentorProps) {
     setIsTyping(true)
 
     try {
-      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-      if (!apiKey) {
-        throw new Error("API Key missing. Please set VITE_GEMINI_API_KEY in .env.local");
-      }
-
-      const genAI = new GoogleGenerativeAI(apiKey);
       const activeQuest = getQuestById(userProgress.activeQuest);
       let contextStr = "You are a specialized AI Mentor for the Atelier learning platform focusing on modern web standards, semantic HTML, and accessibility.\n";
       
@@ -78,41 +72,29 @@ export function Mentor({ userProgress, updateProfile }: MentorProps) {
 
       contextStr += "Keep your answers concise, encouraging, and focused on guiding the user to the answer rather than just giving code.\n";
 
-      const model = genAI.getGenerativeModel({ 
-        model: "gemini-2.5-flash",
-        systemInstruction: contextStr
-      });
-
-      // Gemini requires the first history item to be 'user'. 
-      // Our state 'messages' currently holds history prior to this send.
-      // We drop the hardcoded initial mentor greeting (id: '1') to ensure 
-      // we don't start with a 'model' role.
-      const history = messages
-        .filter(m => m.id !== '1')
-        .map(m => ({
-          role: m.sender === 'user' ? 'user' : 'model',
-          parts: [{ text: m.text }]
-        }));
-
-      const chat = model.startChat({ history });
-      const result = await chat.sendMessage(userText);
-      const response = await result.response;
-      const text = response.text();
-
+      const history = messages.filter(m => m.id !== '1' && !m.id.includes('-error')).map(m => ({
+        role: m.sender === 'user' ? 'user' as const : 'model' as const,
+        text: m.text
+      }))
+      const reply = await askMentor(userText, contextStr, history)
+      const text = reply.text
       setMessages(prev => [...prev, { id: Date.now().toString() + '-mentor', sender: 'mentor', text }]);
 
       // SUCCESS: Only consume credit on a successful API response
       updateProfile({
         stats: {
           ...userProgress.stats,
-          mentorQuestionsUsed: creditsUsed + 1,
+          mentorQuestionsUsed: reply.limit - reply.remaining,
+          mentorWeeklyLimit: reply.limit,
           lastMentorQuestionDate: new Date().toISOString()
         }
       });
-    } catch (err: any) {
-      console.error(err);
-      setMessages(prev => [...prev, { id: Date.now().toString() + '-error', sender: 'mentor', text: `Connection error: ${err.message}` }]);
-    } finally {
+    } catch (err: unknown) {
+      if (err instanceof MentorRequestError && err.remaining !== undefined) {
+        updateProfile({stats:{...userProgress.stats,mentorQuestionsUsed:err.limit-err.remaining,mentorWeeklyLimit:err.limit}})
+      }
+      setMessages(prev => [...prev, {id:Date.now().toString()+'-error',sender:'mentor',
+        text:err instanceof MentorRequestError ? err.message : 'Mentor temporarily unavailable.'}]);    } finally {
       setIsTyping(false);
     }
   }
@@ -215,6 +197,7 @@ export function Mentor({ userProgress, updateProfile }: MentorProps) {
               <input
                 type="text"
                 value={inputVal}
+                maxLength={1500}
                 onChange={(e) => setInputVal(e.target.value)}
                 placeholder={outOfCredits ? "Credits exhausted..." : "Ask a question about interface accessibility..."}
                 disabled={isTyping || outOfCredits}

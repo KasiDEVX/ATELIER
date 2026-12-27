@@ -4,7 +4,7 @@ import {
   achievements,
   RARITY_CONFIG
 } from "../data/achievements";
-import { learningPath } from "../data/learningPath";
+import { learningPath, allQuestSections, type QuestCategory } from "../data/learningPath";
 
 // ─────────────────────────────────────────────────────────────────────
 // CORE INTERFACES
@@ -37,7 +37,7 @@ export interface AchievementUnlockResult {
 // MAPS FOR SAFE CATEGORY AND DIFFICULTY LOOKUP
 // ─────────────────────────────────────────────────────────────────────
 
-export const questCategoryMap = new Map<string, "HTML" | "CSS" | "JavaScript" | "React">();
+export const questCategoryMap = new Map<string, QuestCategory>();
 export const questDifficultyMap = new Map<string, string>();
 export const allQuestsList: Array<{ id: string; difficulty: string; isBossQuest?: boolean }> = [];
 
@@ -56,6 +56,17 @@ for (const section of learningPath) {
 // ─────────────────────────────────────────────────────────────────────
 // HELPER FUNCTIONS
 // ─────────────────────────────────────────────────────────────────────
+
+const frontendQuestIds = allQuestsList.map(q => q.id);
+const completedQuestIdSet = (stats: UserStats): Set<string> =>
+  new Set([...stats.completedQuests, ...stats.completedBossQuests]);
+const knownQuestIds = new Set(allQuestSections.flatMap(section => section.quests.map(quest => quest.id)));
+const countDistinctCompleted = (stats: UserStats): number =>
+  new Set(stats.completedQuests.filter(id => knownQuestIds.has(id))).size;
+const frontendCompletionCount = (stats: UserStats): number =>
+  frontendQuestIds.filter(id => completedQuestIdSet(stats).has(id)).length;
+const knownHintFreeFrontendCount = (stats: UserStats): number =>
+  frontendQuestIds.filter(id => completedQuestIdSet(stats).has(id) && stats.usedHints[id] === false).length;
 
 /**
  * Checks if a specific achievement is already in the user's unlocked list.
@@ -111,7 +122,7 @@ export function getAchievementProgress(
     case "quest_completed": {
       if (trigger.questIds && trigger.questIds.length > 0) {
         const completedCount = trigger.questIds.filter((id) =>
-          userStats.completedQuests.includes(id)
+          completedQuestIdSet(userStats).has(id)
         ).length;
         return {
           current: completedCount,
@@ -130,7 +141,7 @@ export function getAchievementProgress(
         };
       }
       return {
-        current: Math.min(userStats.completedQuests.length, target),
+        current: Math.min(countDistinctCompleted(userStats), target),
         target
       };
     }
@@ -139,7 +150,7 @@ export function getAchievementProgress(
       if (trigger.questIds && trigger.questIds.length > 0) {
         const completedCount = trigger.questIds.filter(
           (id) =>
-            userStats.completedQuests.includes(id) &&
+            completedQuestIdSet(userStats).has(id) &&
             userStats.usedHints[id] === false
         ).length;
         return {
@@ -190,20 +201,10 @@ export function getAchievementProgress(
     }
 
     case "all_quests_completed":
-      return {
-        current: Math.min(userStats.completedQuests.length, 50),
-        target: 50
-      };
+      return { current: frontendCompletionCount(userStats), target: frontendQuestIds.length };
 
     case "all_quests_completed_no_hints": {
-      const completedCount = Math.min(userStats.completedQuests.length, 50);
-      const hintsUsedOnCompleted = userStats.completedQuests.some(
-        (id) => userStats.usedHints[id] === true
-      );
-      return {
-        current: hintsUsedOnCompleted ? 0 : completedCount,
-        target: 50
-      };
+      return { current: knownHintFreeFrontendCount(userStats), target: frontendQuestIds.length };
     }
 
     case "all_bosses_defeated": {
@@ -308,7 +309,7 @@ export function evaluateTrigger(
 
     case "quest_completed": {
       if (trigger.questIds && trigger.questIds.length > 0) {
-        return trigger.questIds.every((id) => userStats.completedQuests.includes(id));
+        return trigger.questIds.every((id) => completedQuestIdSet(userStats).has(id));
       }
       const threshold = trigger.threshold ?? 0;
       if (trigger.category) {
@@ -317,14 +318,14 @@ export function evaluateTrigger(
         ).length;
         return count >= threshold;
       }
-      return userStats.completedQuests.length >= threshold;
+      return countDistinctCompleted(userStats) >= threshold;
     }
 
     case "quest_completed_no_hints": {
       if (trigger.questIds && trigger.questIds.length > 0) {
         return trigger.questIds.every(
           (id) =>
-            userStats.completedQuests.includes(id) &&
+            completedQuestIdSet(userStats).has(id) &&
             userStats.usedHints[id] === false
         );
       }
@@ -355,15 +356,11 @@ export function evaluateTrigger(
     }
 
     case "all_quests_completed": {
-      return userStats.completedQuests.length >= 50;
+      return frontendQuestIds.length > 0 && frontendCompletionCount(userStats) === frontendQuestIds.length;
     }
 
     case "all_quests_completed_no_hints": {
-      if (userStats.completedQuests.length < 50) return false;
-      const hintsUsedOnCompleted = userStats.completedQuests.some(
-        (id) => userStats.usedHints[id] === true
-      );
-      return !hintsUsedOnCompleted;
+      return frontendQuestIds.length > 0 && knownHintFreeFrontendCount(userStats) === frontendQuestIds.length;
     }
 
     case "all_bosses_defeated": {
@@ -435,7 +432,7 @@ export function checkAchievementUnlocks(
 
   for (const achievement of achievements) {
     // Skip if already unlocked
-    if (isAchievementUnlocked(achievement.id, userStats.unlockedAchievements)) {
+    if (achievement.isUnique || isAchievementUnlocked(achievement.id, userStats.unlockedAchievements)) {
       continue;
     }
 

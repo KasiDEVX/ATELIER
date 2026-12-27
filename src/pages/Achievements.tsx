@@ -1,166 +1,106 @@
-import { motion } from 'framer-motion'
-import { UserProgress, userProgress as defaultProgress } from '../data/userProgress'
+import { useState } from 'react'
+import { ArrowRight, Award, Check, Flame, Lock, Medal, Search, ShieldCheck, Star, Trophy } from 'lucide-react'
+import type { UserProgress } from '../data/userProgress'
 import { achievements, getDisplayData } from '../data/achievements'
-import { AchievementCard } from '../components/AchievementCard'
-import { Crystal3D } from '../components/Crystal3D'
-import {
-  checkAchievementUnlocks,
-  getAchievementProgress,
-  questCategoryMap,
-  UserStats
-} from '../lib/achievementEngine'
+import { allQuestSections, getQuestById } from '../data/learningPath'
+import { calculateRewards, getAchievementProgress, type UserStats } from '../lib/achievementEngine'
+import './Achievements.css'
 
-const lift = {
-  hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' as const } },
+// Hide untracked goals from the earnable catalog, but honor any previous awards.
+const untracked = new Set([
+  'profile_completed', 'objective_completed', 'night_quests_completed', 'quest_completed_early',
+  'leaderboard_ranked', 'hint_never_used', 'quest_completed_no_hints', 'all_quests_completed_no_hints',
+])
+const filters = ['All', 'Earned', 'Locked'] as const
+interface Props {
+  userProgress: UserProgress
+  onPractice?: () => void
 }
 
-function getIconName(category: string): 'ShieldCheck' | 'Diamond' | 'Flame' | 'Lock' {
-  if (category === 'Boss') return 'ShieldCheck';
-  if (category === 'Streak') return 'Flame';
-  return 'Diamond';
-}
-
-interface AchievementsProps {
-  userProgress?: UserProgress
-}
-
-export function Achievements({ userProgress }: AchievementsProps) {
-  // Safe fallback to default if userProgress is undefined (e.g. initial render or preview)
-  const activeProgress: UserProgress = userProgress || defaultProgress;
-
-  // Build completedCategories dynamically using safe map
-  const completedCategories: string[] = [];
-  const NON_BOSS_COUNTS: Record<string, number> = {
-    HTML: 9, CSS: 9, JavaScript: 9, React: 9
-  };
-  for (const cat of ['HTML', 'CSS', 'JavaScript', 'React']) {
-    const completedCount = activeProgress.completedQuests.filter(
-      (id) => questCategoryMap.get(id) === cat
-    ).length;
-    if (completedCount >= NON_BOSS_COUNTS[cat]) {
-      completedCategories.push(cat);
-    }
+export function Achievements({userProgress: p, onPractice}: Props) {
+  const [filter, setFilter] = useState<typeof filters[number]>('All')
+  const [search, setSearch] = useState('')
+  const earned = new Set(p.unlockedAchievements)
+  const complete = new Set([...p.completedQuests, ...p.completedBossQuests])
+  const chapters = allQuestSections.map(({category, quests}) => ({
+    category,
+    total: quests.length,
+    count: quests.filter(q => complete.has(q.id)).length,
+    active: quests.some(q => p.activeQuest === q.id),
+  }))
+  const stats: UserStats = {
+    level:p.level, xp:p.xp, completedQuests:p.completedQuests, completedBossQuests:p.completedBossQuests,
+    currentStreak:p.stats.currentStreak, longestStreak:p.stats.longestStreak, unlockedAchievements:p.unlockedAchievements,
+    usedHints:{},
+    completedCategories:allQuestSections.filter(s => s.quests.filter(q => !q.isBossQuest && complete.has(q.id)).length >= 9).map(s => s.category),
   }
+  const catalog = achievements.filter(a => earned.has(a.id) || (!a.isUnique && !untracked.has(a.trigger.event)))
+    .map(a => {
+      const data = getDisplayData(a, earned)
+      const secret = data.isSecret && !data.isEarned
+      const {current,target} = getAchievementProgress(a,stats)
+      const next = !secret && !data.isEarned && a.trigger.questIds?.find(id => !complete.has(id))
+      const title = next && getQuestById(next)?.title
+      const priority = data.isEarned ? 10 + p.unlockedAchievements.indexOf(a.id) :
+        next && next === p.activeQuest ? 3 : secret ? -1 : current / Math.max(1,target)
+      return { ...data, current, target, secret, priority, title, xp:calculateRewards(a).xpReward }
+    }).sort((a,b) => b.priority - a.priority)
+  const earnedCount = catalog.filter(a => a.isEarned).length
+  const visible = catalog.filter(a => (filter === 'All' || a.isEarned === (filter === 'Earned')) &&
+    [a.displayTitle,a.displayDescription,a.category,a.title].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const active = getQuestById(p.activeQuest)
 
-  // Populate usedHints as false by default for completed quests
-  const usedHints: Record<string, boolean> = {};
-  for (const qId of activeProgress.completedQuests) {
-    usedHints[qId] = false;
-  }
-
-  // Build user stats
-  const userStats: UserStats = {
-    level: activeProgress.level,
-    xp: activeProgress.xp,
-    completedQuests: activeProgress.completedQuests,
-    completedBossQuests: activeProgress.completedBossQuests,
-    currentStreak: 12, // default streak matching main dashboard hook
-    longestStreak: 12,
-    unlockedAchievements: activeProgress.unlockedAchievements || [],
-    usedHints,
-    completedCategories,
-  };
-
-  // Calculate unlocked achievements
-  const unlockedResults = checkAchievementUnlocks(userStats);
-  const unlockedIds = new Set([
-    ...(activeProgress.unlockedAchievements || []),
-    ...unlockedResults.map((r) => r.achievement.id)
-  ]);
-
-  // Map achievements with unlock states and progress bounds
-  const mappedAchievements = achievements.map((ach) => {
-    const isUnlocked = unlockedIds.has(ach.id);
-    const display = getDisplayData(ach, unlockedIds);
-    const progress = getAchievementProgress(ach, userStats);
-    return {
-      id: ach.id,
-      title: display.displayTitle,
-      detail: display.displayDescription,
-      rarity: ach.rarity,
-      category: ach.category,
-      isLocked: !isUnlocked,
-      progress
-    };
-  });
-
-  const unlockedList = mappedAchievements.filter((a) => !a.isLocked);
-  const lockedList = mappedAchievements.filter((a) => a.isLocked);
-
-  return (
-    <motion.div initial="hidden" animate="show" className="space-y-8 pb-12">
-      {/* Header */}
-      <motion.div variants={lift} className="surface-2 gold-edge rounded-2xl p-6 sm:p-10 relative overflow-hidden">
-        <div className="relative z-10 flex items-center justify-between">
-          <div>
-            <span className="kicker">Accomplishments</span>
-            <h1 className="type-hero display leading-[1.04] text-[var(--color-ink)] mt-2">
-              Recent <span className="display-accent">Achievements</span>
-            </h1>
-            <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.7] text-[var(--color-ink-2)] font-light">
-              Your earned achievements represent concrete evidence of interface and accessibility mastery.
-            </p>
-          </div>
-          <div className="shrink-0 hidden md:block">
-            <Crystal3D size={110} />
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Unlocked Achievements Section */}
-      <div className="space-y-4">
-        <h2 className="mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-ink-3)] font-semibold flex items-center gap-2">
-          <span>Unlocked</span>
-          <span className="px-2 py-0.5 rounded-full bg-[var(--color-accent-08)] text-[var(--color-accent)] font-medium">
-            {unlockedList.length} / {achievements.length}
-          </span>
-        </h2>
-        {unlockedList.length === 0 ? (
-          <p className="text-xs text-[var(--color-ink-3)] font-light italic">No achievements unlocked yet. Time to start questing!</p>
-        ) : (
-          <motion.div variants={lift} className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-            {unlockedList.map((ach) => (
-              <AchievementCard
-                key={ach.id}
-                title={ach.title}
-                detail={ach.detail}
-                iconName={getIconName(ach.category)}
-                isLocked={false}
-                rarity={ach.rarity}
-              />
-            ))}
-          </motion.div>
-        )}
+  return <div className="honors mx-auto max-w-6xl">
+    <header>
+      <div><h1 className="display type-section">Achievements</h1>
+        <p>{earnedCount} of {catalog.length} awards earned · {chapters.filter(c => c.total === c.count).length} of {chapters.length} chapters complete</p>
       </div>
-
-      {/* Locked Achievements Section */}
-      <div className="space-y-4">
-        <h2 className="mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-ink-3)] font-semibold flex items-center gap-2">
-          <span>Locked</span>
-          <span className="px-2 py-0.5 rounded-full bg-[var(--color-paper-3)] border border-[var(--color-rule)] font-medium">
-            {lockedList.length} Remaining
-          </span>
-        </h2>
-        {lockedList.length === 0 ? (
-          <p className="text-xs text-[var(--color-ink-3)] font-light italic">All achievements unlocked! You are a true Grandmaster.</p>
-        ) : (
-          <motion.div variants={lift} className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-            {lockedList.map((ach) => (
-              <AchievementCard
-                key={ach.id}
-                title={ach.title}
-                detail={ach.detail}
-                iconName={getIconName(ach.category)}
-                isLocked={true}
-                progress={ach.progress}
-              />
-            ))}
-          </motion.div>
-        )}
+      {onPractice && <button className="study-primary" onClick={onPractice}>
+        {active ? 'Current quest' : 'Explore paths'} <ArrowRight size={17}/>
+      </button>}
+    </header>
+    <section aria-labelledby="badges-title">
+      <h2 id="badges-title" className="display type-xl">Chapter badges</h2>
+      <p>Finish every quest in a chapter, including its challenges, to earn the badge.</p>
+      <ul className="chapter-medals">
+        {chapters.map(({category,total,count,active}) => <li key={category} data-earned={total === count} data-active={active}>
+          <div aria-hidden="true">{total === count ? <Trophy/> : active ? <Star/> : <Medal/>}</div>
+          <strong>{category}</strong>
+          <small>{count === total ? 'Earned' : count+' / '+total+' quests'}</small>
+        </li>)}
+      </ul>
+    </section>
+    <section aria-labelledby="awards-title">
+      <h2 className="display type-xl" id="awards-title">Your collection</h2>
+      <div className="honor-controls">
+        <div role="group" aria-label="Filter awards">{filters.map(name =>
+          <button key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>)}</div>
+        <label><Search size={17}/><input type="search" placeholder="Search awards or quests" aria-label="Search awards or quests"
+          value={search} onChange={e => setSearch(e.target.value)}/></label>
       </div>
-    </motion.div>
-  )
+      <div role="status" className={visible.length ? 'sr-only' : ''}>
+        {visible.length ? visible.length+' awards' : search ? 'No matching awards. Try a different search.' :
+          filter === 'Earned' ? 'Finish a quest to start your collection.' : 'Every award earned!'}
+      </div>
+      <ul className="honor-list">
+        {visible.map(a => {
+          const Icon = a.secret ? Lock : a.category === 'Boss' ? ShieldCheck : a.category === 'Streak' ? Flame : Award
+          return <li key={a.id} data-earned={a.isEarned}>
+            <div className="honor-label"><Icon size={21}/>{a.category} · {a.rarity}
+              {!a.secret && <span>+{a.xp} XP</span>}
+            </div>
+            <h3>{a.displayTitle}</h3>
+            <p>{a.displayDescription}</p>
+            {a.title && <small>Next quest · {a.title}</small>}
+            <div className="honor-state">
+              {a.isEarned ? <><Check size={16}/> Earned</> : a.secret ? <><Lock size={15}/> Locked</> :
+                a.current >= a.target ? 'Checked on quest completion' :
+                  <><span>{a.current} / {a.target}</span><progress aria-label={a.displayTitle} value={a.current} max={a.target}/></>}
+            </div>
+          </li>
+        })}
+      </ul>
+    </section>
+  </div>
 }
 export default Achievements
-

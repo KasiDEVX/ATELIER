@@ -16,7 +16,7 @@
 //        "???" in the UI until unlocked.
 // ═══════════════════════════════════════════════════════════════════
 
-import type { Difficulty } from "./learningPath";
+import { learningPath, type Difficulty } from "./learningPath";
 
 // ─────────────────────────────────────────────
 // CORE TYPES
@@ -197,7 +197,7 @@ export const RARITY_CONFIG: Record<
 const progressionAchievements: Achievement[] = [
   {
     id: "ach-prog-001",
-    title: "First Blood",
+    title: "First Steps",
     description: "Complete your very first quest and step onto the path.",
     rarity: "Common",
     category: "Progression",
@@ -238,7 +238,7 @@ const progressionAchievements: Achievement[] = [
   {
     id: "ach-prog-005",
     title: "The Devoted",
-    description: "Complete all 50 quests in the Frontend learning path.",
+    description: "Complete every quest in the Frontend learning path.",
     rarity: "Legendary",
     category: "Progression",
     trigger: { event: "all_quests_completed" },
@@ -915,7 +915,7 @@ const secretAchievements: Achievement[] = [
     id: "ach-secret-001",
     title: "The Purist",
     hiddenTitle: "???",
-    description: "Complete all 50 quests without ever using a single AI Mentor hint.",
+    description: "Complete every Frontend quest without ever using a single AI Mentor hint.",
     lockedDescription: "Something stirs in the shadows... complete your journey a certain way to reveal this.",
     rarity: "Mythic",
     category: "Secret",
@@ -987,7 +987,7 @@ const secretAchievements: Achievement[] = [
     id: "ach-secret-004",
     title: "The First",
     hiddenTitle: "???",
-    description: "Be the very first person on the platform to complete all 50 quests.",
+    description: "Be the very first person on the platform to complete the Frontend learning path.",
     lockedDescription: "History remembers the first. Will it remember you?",
     rarity: "Mythic",
     category: "Secret",
@@ -1035,9 +1035,95 @@ const secretAchievements: Achievement[] = [
 // MASTER ACHIEVEMENT REGISTRY
 // ─────────────────────────────────────────────
 
+// Fixed first-slice milestones: new quests can be added later without revoking earned badges.
+const trackAchievements: Achievement[] = [
+  {
+    id: "ach-c-001",
+    title: "C Forge Apprentice",
+    description: "Complete all five C programming code-tracing quests.",
+    rarity: "Rare",
+    category: "Mastery",
+    trigger: { event: "quest_completed", questIds: ["c-01", "c-02", "c-03", "c-04", "c-05"] },
+    reward: { xpBonus: 100, achievementPoints: 40, badgeIcon: "ti-code" },
+    sortOrder: 21,
+  },
+  {
+    id: "ach-cpp-001",
+    title: "C++ Forge Apprentice",
+    description: "Complete all five C++ programming code-tracing quests.",
+    rarity: "Rare",
+    category: "Mastery",
+    trigger: { event: "quest_completed", questIds: ["cpp-01", "cpp-02", "cpp-03", "cpp-04", "cpp-05"] },
+    reward: { xpBonus: 100, achievementPoints: 40, badgeIcon: "ti-code" },
+    sortOrder: 22,
+  },
+  {
+    id: "ach-apt-001",
+    title: "Interview Strategist",
+    description: "Complete the five aptitude foundation quests, including the Interview Trial.",
+    rarity: "Rare",
+    category: "Mastery",
+    trigger: { event: "quest_completed", questIds: ["apt-01", "apt-02", "apt-03", "apt-04", "apt-05"] },
+    reward: { xpBonus: 75, achievementPoints: 40, badgeIcon: "ti-trophy" },
+    sortOrder: 23,
+  },
+  {
+    id: "ach-apt-002",
+    title: "Placement Champion",
+    description: "Complete all eight aptitude quests, including the Placement Gauntlet.",
+    rarity: "Epic",
+    category: "Mastery",
+    trigger: { event: "quest_completed", questIds: ["apt-01", "apt-02", "apt-03", "apt-04", "apt-05", "apt-06", "apt-07", "apt-08"] },
+    reward: { xpBonus: 125, achievementPoints: 80, badgeIcon: "ti-trophy" },
+    sortOrder: 24,
+  },
+  {
+    id: "ach-apt-003",
+    title: "Numbercraft Adept",
+    description: "Complete the five novice numerical foundations.",
+    rarity: "Rare",
+    category: "Mastery",
+    trigger: { event: "quest_completed", questIds: ["apt-01", "apt-09", "apt-10", "apt-11", "apt-12"] },
+    reward: { xpBonus: 70, achievementPoints: 40, badgeIcon: "ti-trophy" },
+    sortOrder: 25,
+  },
+  {
+    id: "ach-apt-004",
+    title: "Placement Specialist",
+    description: "Clear all foundational and apprentice divisions.",
+    rarity: "Epic",
+    category: "Mastery",
+    trigger: { event: "quest_completed", questIds: ["apt-01", "apt-09", "apt-10", "apt-11", "apt-12", "apt-02", "apt-13", "apt-14", "apt-15", "apt-03", "apt-04", "apt-22"] },
+    reward: { xpBonus: 120, achievementPoints: 70, badgeIcon: "ti-trophy" },
+    sortOrder: 26,
+  },
+  {
+    id: "ach-apt-005",
+    title: "Applied Reasoning Master",
+    description: "Complete every Journeyman aptitude division.",
+    rarity: "Epic",
+    category: "Mastery",
+    trigger: { event: "quest_completed", questIds: ["apt-06", "apt-16", "apt-17", "apt-18", "apt-19", "apt-20", "apt-21", "apt-07", "apt-23", "apt-24"] },
+    reward: { xpBonus: 125, achievementPoints: 80, badgeIcon: "ti-trophy" },
+    sortOrder: 27,
+  },
+  {
+    id: "ach-apt-006",
+    title: "Aptitude Grandmaster",
+    description: "Complete every aptitude division in the expanded 24-quest curriculum, including both trials.",
+    rarity: "Legendary",
+    category: "Mastery",
+    trigger: { event: "quest_completed", questIds: ["apt-01", "apt-02", "apt-03", "apt-04", "apt-05", "apt-06", "apt-07", "apt-08", "apt-09", "apt-10", "apt-11", "apt-12", "apt-13", "apt-14", "apt-15", "apt-16", "apt-17", "apt-18", "apt-19", "apt-20", "apt-21", "apt-22", "apt-23", "apt-24"] },
+    reward: { xpBonus: 250, achievementPoints: 150, badgeIcon: "ti-trophy" },
+    sortOrder: 28,
+  },
+
+];
+
 export const achievements: Achievement[] = [
   ...progressionAchievements,
   ...masteryAchievements,
+  ...trackAchievements,
   ...bossAchievements,
   ...streakAchievements,
   ...speedAchievements,
@@ -1092,6 +1178,12 @@ export const evaluateAchievements = (
   // ── derived helpers ───────────────────────────────────────────────
 
   const completedQuestIds = snap.completedQuests.map((r) => r.questId);
+  const frontendIds = learningPath.flatMap(section => section.quests.map(quest => quest.id));
+  const allFrontendComplete = frontendIds.length > 0 && frontendIds.every(id => completedQuestIds.includes(id));
+  const allFrontendNoHints = allFrontendComplete && frontendIds.every(id => {
+    const record = snap.completedQuests.find((r) => r.questId === id);
+    return record?.hintsUsed === 0;
+  });
 
   /** All quests cleared in a category (excludes boss) */
   const completedInCategory = (cat: string, excludeBoss = true) =>
@@ -1147,7 +1239,7 @@ export const evaluateAchievements = (
   // ── evaluation loop ───────────────────────────────────────────────
 
   for (const ach of achievements) {
-    if (earned.has(ach.id)) continue;
+    if (earned.has(ach.id) || ach.isUnique) continue; // Unique awards require global verification.
 
     const { trigger } = ach;
     let unlocked = false;
@@ -1205,13 +1297,13 @@ export const evaluateAchievements = (
       }
 
       case "all_quests_completed":
-        unlocked = snap.completedQuests.length >= 50;
+        unlocked = allFrontendComplete;
         break;
 
       // ── FIX #1: full-path no-hints ───────────────────────────────
       case "all_quests_completed_no_hints":
         unlocked =
-          snap.completedQuests.length >= 50 && snap.totalHintsUsed === 0;
+          allFrontendNoHints && snap.totalHintsUsed === 0;
         break;
 
       case "all_bosses_defeated":
@@ -1277,7 +1369,7 @@ export const evaluateAchievements = (
         break;
 
       case "hint_never_used":
-        unlocked = snap.totalHintsUsed === 0 && snap.completedQuests.length >= 50;
+        unlocked = allFrontendNoHints && snap.totalHintsUsed === 0;
         break;
 
       // ── Speed ────────────────────────────────────────────────────

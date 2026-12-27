@@ -267,7 +267,7 @@ export class ValidationService implements IValidationService {
       const normalizedHint = normalizeCode(cleanHint);
 
       // ── Layer 1: Exact Copy Detection ───────────────────────────────────────
-      if (normalizedSource.includes(normalizedHint)) {
+      if (normalizedSource.includes(normalizedHint) || normalizedSource.includes(normalizeCode(hintCode))) {
         return {
           objectiveId: objective.id,
           verdict: 'fail',
@@ -289,7 +289,12 @@ export class ValidationService implements IValidationService {
       }
 
       // ── Layer 2: Structural Similarity Detection ────────────────────────────
-      if (normalizedHint.length >= 10) {
+      // The opening document shell and standard viewport metadata are required
+      // boilerplate. Keep exact-copy and example-value checks for these hints,
+      // but do not infer copying from the structure of these two objectives.
+      const boilerplate = quest?.validationProfile === 'htmlDocumentChallenge' &&
+        (objective.id === 'html-01-o1' || objective.id === 'html-01-o2');
+      if (!boilerplate && normalizedHint.length >= 10) {
         const n = 5;
         const hintGrams = new Set<string>();
         for (let i = 0; i <= normalizedHint.length - n; i++) {
@@ -447,7 +452,9 @@ export class ValidationService implements IValidationService {
   }
 
   canComplete(result: QuestValidationResult): boolean {
-    return result.overallVerdict === 'pass' || result.overallVerdict === 'needs-review';
+    return result.overallVerdict === 'pass' && result.objectiveResults.length > 0 &&
+      result.objectiveResults.every(objective => objective.verdict === 'pass') &&
+      new Set(result.objectiveResults.map(objective => objective.objectiveId)).size === result.objectiveResults.length;
   }
 }
 

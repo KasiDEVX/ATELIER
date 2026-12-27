@@ -239,6 +239,14 @@ function createUniqueWordsEvaluator(ruleId: string, minCount: number): RuleEvalu
 const evaluators: Record<string, RuleEvaluator> = {
 
   // ── HTML Tag Evaluators ──────────────────────────────────────────────────
+  'html-valid-doctype': createPatternEvaluator(
+    'html-valid-doctype', /^\s*<!doctype\s+html\s*>/i, 'Start the document with <!DOCTYPE html>.'
+  ),
+  'html-has-html-head-body': createPatternEvaluator(
+    'html-has-html-head-body',
+    /<html(?:\s[^>]*)?>[\s\S]*?<head(?:\s[^>]*)?>[\s\S]*?<body(?:\s[^>]*)?>[\s\S]*?<\/html\s*>/i,
+    'Wrap the <head> and <body> elements inside <html> and </html>.'
+  ),
   'contains-article-tag':     createTagEvaluator('contains-article-tag', 'article'),
   'contains-aside-tag':       createTagEvaluator('contains-aside-tag', 'aside'),
   'contains-audio-tag':       createTagEvaluator('contains-audio-tag', 'audio'),
@@ -492,6 +500,8 @@ export class RuleBasedValidator implements ValidatorStrategy {
     const evidence: RuleEvidence[] = [];
     const passedRules: string[] = [];
     const failedRules: string[] = [];
+    // Ignore sample markup in comments without shifting evidence line numbers.
+    let htmlSource: string | undefined;
 
     // Evaluate each rule
     for (const ruleId of rules) {
@@ -528,7 +538,10 @@ export class RuleBasedValidator implements ValidatorStrategy {
       }
 
       // Run the evaluator
-      const result = evaluator(content);
+      const source = ruleDef.category === 'html'
+        ? (htmlSource ??= content.replace(/<!--[\s\S]*?-->/g, match => match.replace(/[^\n]/g, ' ')))
+        : content;
+      const result = evaluator(source);
       ruleResults[ruleId] = result.passed;
       evidence.push(result);
       

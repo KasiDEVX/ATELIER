@@ -1,0 +1,8 @@
+project_id = "atelier"
+# Handler verifies every bearer token against Supabase Auth.
+[functions.mentor]
+verify_jwt = false
+
+# Handler verifies bearer tokens against Supabase Auth, including confirmed identity.
+[functions.verified-progress]
+verify_jwt = false

@@ -1,3 +1,5 @@
+import { missionDay } from '../lib/dailyMissions'
+import { studyDate } from '../utils/studyDate'
 import { UserProgress, userProgress as defaultProgress } from '../data/userProgress'
 
 export interface SavedProgressData extends UserProgress {
@@ -5,7 +7,6 @@ export interface SavedProgressData extends UserProgress {
   updatedAt: string;
 }
 
-const LEGACY_STORAGE_KEY = 'atelier_user_progress';
 const SCHEMA_VERSION = 4;
 
 function getKey(userId: string) {
@@ -76,6 +77,9 @@ export function safelyInitializeProgressFields(data: any): UserProgress {
   const completedBossQuests = Array.isArray(data.completedBossQuests) ? data.completedBossQuests : [];
 
   return {
+    dailyMissions: missionDay(data),
+    dailyGoalMinutes: [5, 10, 15, 30].includes(data.dailyGoalMinutes) ? data.dailyGoalMinutes : undefined,
+    experienceLevel: ['beginner', 'familiar', 'confident'].includes(data.experienceLevel) ? data.experienceLevel : undefined,
     profileCompleted: typeof data.profileCompleted === 'boolean' ? data.profileCompleted : false,
     displayName: typeof data.displayName === 'string' ? data.displayName : "",
     playerTag: typeof data.playerTag === 'string' ? data.playerTag : "",
@@ -100,7 +104,7 @@ export function safelyInitializeProgressFields(data: any): UserProgress {
       weeklyXP: data.stats && typeof data.stats.weeklyXP === 'number' ? data.stats.weeklyXP : 0,
       weeklyQuestCount: data.stats && typeof data.stats.weeklyQuestCount === 'number' ? data.stats.weeklyQuestCount : 0,
       weeklyFocusSeries: data.stats && Array.isArray(data.stats.weeklyFocusSeries) ? data.stats.weeklyFocusSeries : [0, 0, 0, 0, 0, 0, 0],
-      lastLoginDate: data.stats && typeof data.stats.lastLoginDate === 'string' ? data.stats.lastLoginDate : new Date().toISOString().split('T')[0],
+      lastLoginDate: data.stats && typeof data.stats.lastLoginDate === 'string' ? data.stats.lastLoginDate : studyDate(),
       lastActivityDate: data.stats && typeof data.stats.lastActivityDate === 'string' ? data.stats.lastActivityDate : new Date().toISOString(),
       accountCreatedAt: data.stats && typeof data.stats.accountCreatedAt === 'string' ? data.stats.accountCreatedAt : new Date().toISOString(),
       lastWeeklyReset: data.stats && typeof data.stats.lastWeeklyReset === 'string' ? data.stats.lastWeeklyReset : (() => {
@@ -137,20 +141,11 @@ export const storageService = {
 
     try {
       const userKey = getKey(userId);
-      let stored = window.localStorage.getItem(userKey);
+      const stored = window.localStorage.getItem(userKey);
 
-      // MIGRATION: If user-specific key does NOT exist, check legacy key
-      if (!stored) {
-        const legacyStored = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-        if (legacyStored) {
-          stored = legacyStored;
-          window.localStorage.setItem(userKey, stored);
-          window.localStorage.removeItem(LEGACY_STORAGE_KEY);
-          console.log(`[StorageService] Migrated legacy data for user ${userId}`);
-        } else {
-          return null;
-        }
-      }
+      // An old unscoped record has no proven owner. Keep it untouched for
+      // explicit recovery; never silently copy it to the next signed-in user.
+      if (!stored) return null;
 
       let parsed = JSON.parse(stored);
       let version = typeof parsed?.version === 'number' ? parsed.version : 0;
