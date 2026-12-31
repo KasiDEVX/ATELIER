@@ -35,7 +35,7 @@ export const scoreClient={
   return entries.map((entry):ScoreEntry=>{
    const x=obj(entry)
    const rank=int(x.rank)
-   if(rank<1||typeof x.displayName!=='string'||!/^Learner [0-9a-f]{8}$/.test(x.displayName)||typeof x.isYou!=='boolean')throw new ScoreError()
+   if(rank<1||typeof x.displayName!=='string'||(x.displayName.trim().length===0||x.displayName.length>96||/[\u0000-\u001f\u007f-\u009f<>@\u202a-\u202e\u2066-\u2069]/.test(x.displayName)||x.displayName.includes('://'))||typeof x.isYou!=='boolean')throw new ScoreError()
    return {rank,displayName:x.displayName,...numbers(x),isYou:x.isYou}
   })
  })

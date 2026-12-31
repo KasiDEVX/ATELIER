@@ -32,7 +32,7 @@ try{
   assert.equal(req.headers()['authorization'],'Bearer synthetic-token')
   const body=req.postDataJSON()
   if(body.action==='status')return reply(status())
-  if(body.action==='leaderboard')return reply({entries:[{rank:1,displayName:'Learner deadbeef',xp:5255,level:22,isYou:false},{rank:2,displayName:'Learner cafebabe',xp,level:Math.floor(xp/250)+1,isYou:true}]})
+  if(body.action==='leaderboard')return reply({entries:[{rank:1,displayName:'Kasi Test',xp:5255,level:22,isYou:false},{rank:2,displayName:'Your Profile',xp,level:Math.floor(xp/250)+1,isYou:true}]})
   assert.deepEqual(Object.keys(body).sort(),['action','code','language','questId'])
   assert.equal(body.questId,'html-01');assert.equal(body.code,good);assert.equal(body.language,'html')
   attempts++
@@ -68,7 +68,7 @@ try{
  await dialog.getByRole('button',{name:'Review my work'}).click()
  await page.getByRole('navigation',{name:'Primary'}).getByRole('button',{name:'Leaderboard',exact:true}).click()
  const board=page.getByRole('list',{name:'Community leaderboard'})
- await board.getByText('Learner deadbeef').waitFor()
+ await board.getByText('Kasi Test').waitFor()
  assert.equal(await page.getByText('My week',{exact:true}).count(),0)
  assert.equal(await page.getByText('Best sign-in streak',{exact:true}).count(),0)
  assert.match(await board.innerText(),/5,255/)

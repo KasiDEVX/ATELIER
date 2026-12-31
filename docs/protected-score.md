@@ -1,6 +1,6 @@
 # Server-protected XP and levels
 
-The Community leaderboard shows rank, server-assigned learner alias, XP and level. XP has a single canonical database source. Users may alter their own browser display, but direct writes to their cloud progress have XP and level overwritten by the authoritative database score. Rank and level are not read from user-supplied JSON.
+The Community leaderboard shows rank, learner-chosen profile nickname (or player tag / anonymous fallback), XP and level. XP has a single canonical database source. Users may alter their own browser display, but direct writes to their cloud progress have XP and level overwritten by the authoritative database score. Rank and level are not read from user-supplied JSON.
 
 ## Starting balances and earning rules
 
@@ -12,7 +12,7 @@ Quest completion also calculates eligible achievement bonuses using the private 
 
 ## Security boundaries and limitations
 
-All score tables enable RLS and deny raw access to anonymous, authenticated and service roles. Only the designated service-role RPCs use definer privileges with pinned search paths; Edge function validates the authenticated bearer token and permits only strict request fields. Server creates pseudonymous leaderboard entries, never returning emails or user IDs. Owner row policies for user_progress remain active; the canonicalizing trigger preserves non-score progress fields. The ordinary player does not get any administrative role.
+All score tables enable RLS and deny raw access to anonymous, authenticated and service roles. Only the designated service-role RPCs use definer privileges with pinned search paths; Edge function validates the authenticated bearer token and permits only strict request fields. Server exposes only a bounded, sanitized chosen profile nickname or player tag, falling back to its anonymous alias for missing or unsafe names. It never returns emails, user IDs, auth metadata or other progress fields. Owner row policies for user_progress remain active; the canonicalizing trigger preserves non-score progress fields. The ordinary player does not get any administrative role.
 
 The server verifies rule-based correctness, not authorship or independent examination conditions. The learning answer bank and practice rules are public, so a determined learner can study or automate solutions. Do not present the leaderboard as cheating-proof or proctored. Historical starting balances intentionally trust the recorded, previously browser-managed scores at the owner's request. Future balance cannot be changed by editing the personal snapshot.
 

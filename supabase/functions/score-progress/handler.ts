@@ -64,7 +64,7 @@ export function createScoreHandler(deps:ScoreDeps){
     const data=rpcError(await deps.rpc('leaderboard',p))
     if(!Array.isArray(data.entries)||data.entries.length>50)throw Error('Invalid ranking')
     return json(200,{entries:data.entries.map(row=>{
-     if(!object(row)||!integer(row.rank)||row.rank<1||typeof row.displayName!=='string'||!/^Learner [0-9a-f]{8}$/.test(row.displayName)||typeof row.isYou!=='boolean')throw Error('Invalid ranking')
+     if(!object(row)||!integer(row.rank)||row.rank<1||typeof row.displayName!=='string'||(row.displayName.trim().length===0||row.displayName.length>96||/[\u0000-\u001f\u007f-\u009f<>@\u202a-\u202e\u2066-\u2069]/.test(row.displayName)||row.displayName.includes('://'))||typeof row.isYou!=='boolean')throw Error('Invalid ranking')
      return {rank:row.rank,displayName:row.displayName,...status(row),isYou:row.isYou}
     })})
    }
