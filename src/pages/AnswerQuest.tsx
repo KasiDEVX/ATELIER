@@ -20,7 +20,10 @@ interface Props {
   quest: Quest
   progress: UserProgress
   submit: (input: { answers: Record<string, string> }) => void | Promise<void>
-  complete: () => void
+  complete: (practiceOnly?:boolean) => void | Promise<void>
+  completionError?:string
+  creditedQuestIds?:string[]
+  claimCompletedQuest?:(id:string)=>Promise<boolean>
   isCompleting: boolean
   back: () => void
   onNext: () => void
@@ -35,7 +38,7 @@ interface AnswerDraft {
   hintLevels?: Record<string, number>
 }
 
-export function AnswerQuest({quest, progress, submit, complete, isCompleting, back, onNext, onOpenQuest}: Props) {
+export function AnswerQuest({quest, progress, submit, complete, isCompleting, back, onNext, onOpenQuest, completionError, creditedQuestIds, claimCompletedQuest}: Props) {
   const {user,session,recoveryMode} = useAuth()
   const mounted=useRef(false)
   const operation=useRef(false)
@@ -44,6 +47,8 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
   const tokenRef=useRef(token);tokenRef.current=token
   const initialProgress = useRef(progress)
   const [busy, setBusy] = useState(false)
+  const [practiceOnlySaved,setPracticeOnlySaved]=useState(false)
+  const protectedAlready=creditedQuestIds?.includes(quest.id)??false
   const [error, setError] = useState('')
   const prompt = useRef<HTMLHeadingElement>(null)
   const state = progressService.getQuestState(quest, progress)
@@ -191,7 +196,7 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
       setRankStatus(result);setRankLoading(false);setRankUnavailable(false)
       if(!result.passed){setError('The server could not verify these answers. Check them again or save practice progress only.');setRankFailed(true);return false}
       setRankFailed(false)
-      setRankMessage(rankLegacy?'Historical credit upgraded to verified. No duplicate XP.':result.earnedXp>0?'Verified! +'+result.earnedXp+' ranking XP earned.':'Verified XP already recorded. No duplicate award.')
+      setRankMessage(done?'Answers confirmed. Collect your quest XP.':'Answers confirmed. Complete the quest to earn XP.')
       return true
     }catch(e){
       if(!mounted.current)return false
@@ -217,6 +222,7 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
         if(!await sendVerifiedPractice())return
       }
       if(!mounted.current||!progressService.isActiveAccount(user?.id))return
+      setPracticeOnlySaved(practiceOnly||rankCatchup)
       await submit({ answers: Object.fromEntries(originals.map((o,i) => [
         o.id, encodeAptitudeAnswer(o,variantIndices[i],answers[o.id]),
       ])) })
@@ -232,7 +238,7 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
   async function verifyReplay(){
     if(!done||!replaying||correct!==total||!rankEligible||operation.current)return
     operation.current=true;setBusy(true);setError('')
-    try{await sendVerifiedPractice()}finally{operation.current=false;if(mounted.current)setBusy(false)}
+    try{if(await sendVerifiedPractice()&&claimCompletedQuest&&await claimCompletedQuest(quest.id))setRankMessage("Quest XP collected.")}finally{operation.current=false;if(mounted.current)setBusy(false)}
   }
 
   function checkAnswer() {
@@ -257,12 +263,13 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
         <h1 className="display text-4xl sm:text-5xl">{quest.title}</h1>
       </header>
       {rankedPath&&(active||done)&&token&&<section className="surface-2 rounded-xl border border-[var(--color-rule)] p-4 space-y-2" aria-label="Verified quest status">
-        <p className="font-semibold text-sm">{rankMessage|| (rankAlready?'Verified score recorded':rankLoading?'Checking verified eligibility…':rankLegacy?'Historical ranking credit recorded':rankEligible?'Server-verified quest':rankCatchup?'Earlier verified quest required':rankUnavailable?'Verified service unavailable':'Personal practice')}</p>
-        {rankEligible&&<p className="text-sm text-[var(--color-ink-2)]">{done?(rankLegacy?'This quest already counts in the leaderboard. Re-answer it if you want to upgrade historical credit to verified XP, without any duplicate reward.':'Re-answer this completed quest once to verify it. Personal XP will not be awarded again.'):'Submit your normal answers once to earn both personal and verified XP. Hints and number variations still work.'}</p>}
-        {rankCatchup&&<p className="text-sm text-[var(--color-ink-2)]">Your earlier personal progress is preserved. The next server-verified quest is {rankNext}. Continue this quest for personal XP, or verify the earlier quests in order.</p>}
-        {canOpenEarlier&&onOpenQuest&&rankNext&&<button type="button" className="btn btn-ghost" onClick={()=>onOpenQuest(rankNext)}>Verify earlier quest: {earlierQuest?.title}</button>}
-        {rankUnavailable&&<button type="button" className="btn btn-ghost" onClick={()=>void loadRankStatus()}>Retry verified status</button>}
-        {rankAlready&&!rankMessage&&<p className="text-sm text-[var(--color-ink-2)]">No additional verified XP is awarded for replaying.</p>}
+        <p className="font-semibold text-sm">{rankMessage|| (protectedAlready?'XP recorded':rankAlready?'Answers confirmed':rankLoading?'Checking verified eligibility…':rankLegacy?'Previous quest credit recorded':rankEligible?'Ready to earn XP':rankCatchup?'Earlier quest required':rankUnavailable?'XP validation unavailable':'Personal practice')}</p>
+        {rankEligible&&<p className="text-sm text-[var(--color-ink-2)]">{done?(rankLegacy?'This quest already counts toward your score. Replay for practice if you like.':'Re-answer this completed quest to collect pending XP.'):'Submit your answers, then complete the quest to collect XP. Hints and number variations still work.'}</p>}
+        {rankCatchup&&<p className="text-sm text-[var(--color-ink-2)]">Your earlier personal progress is preserved. The next quest required for XP is {rankNext}. Continue practicing without XP, or complete the earlier quests in order.</p>}
+        {canOpenEarlier&&onOpenQuest&&rankNext&&<button type="button" className="btn btn-ghost" onClick={()=>onOpenQuest(rankNext)}>Complete earlier quest: {earlierQuest?.title}</button>}
+        {rankUnavailable&&<button type="button" className="btn btn-ghost" onClick={()=>void loadRankStatus()}>Retry XP status</button>}
+        {done&&!protectedAlready&&rankAlready&&claimCompletedQuest&&<button type="button" className="study-primary" disabled={busy} onClick={()=>{setBusy(true);void claimCompletedQuest(quest.id).finally(()=>{if(mounted.current)setBusy(false)})}}>Collect pending XP</button>}
+        {rankAlready&&!rankMessage&&<p className="text-sm text-[var(--color-ink-2)]">A quest's XP can only be awarded once.</p>}
       </section>}
       {active && <QuestGuide progress={progress} format={answer?.kind === 'choice' ? 'choice' : 'output'}
         checked={passed && !submitted} attempted={!!value?.trim() || passed} ready={submitted} retry={retry}
@@ -284,7 +291,7 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
           {done && <button className="text-sm underline py-2" onClick={() => {
             setDraft({answers:{}, checked:{}, index:0, variants:{}, hintLevels:{}})
             setReplaying(!replaying)
-          }}>{replaying ? 'Show saved answers' : rankEligible ? 'Verify this completed quest' : 'Practice again · No XP'}</button>}
+          }}>{replaying ? 'Show saved answers' : rankEligible&&!protectedAlready ? 'Recheck to collect XP' : 'Practice again · No XP'}</button>}
           <button type="button" onClick={onNext} className="study-primary">
             {hasNext ? (done ? 'Next quest' : 'Current quest') : 'Learning paths'} <ArrowRight size={16} />
           </button>
@@ -411,15 +418,15 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
           {error && <p role="alert">{error}</p>}
           <div className="flex flex-wrap gap-3 items-center justify-between">
             {active && submitted ? (
-              <button type="button" onClick={() => { complete(); window.scrollTo(0, 0) }} disabled={isCompleting} className="study-primary">
-                {isCompleting ? 'Completing.' : 'Complete quest · +' + quest.xpReward + ' XP'}
+              <button type="button" onClick={() => { void complete(practiceOnlySaved); window.scrollTo(0, 0) }} disabled={isCompleting} className="study-primary">
+                {isCompleting ? 'Completing.' : practiceOnlySaved?'Complete quest (practice only, no XP)':'Complete quest +'+quest.xpReward+' XP'}
               </button>
             ) : active && correct === total ? (
               <button type="button" onClick={()=>void saveAnswers()} disabled={busy} className="study-primary">
                 {busy ? 'Submitting.' : 'Submit all answers'}
               </button>
             ) : done&&replaying&&correct===total&&rankEligible ? (
-              <button type="button" onClick={()=>void verifyReplay()} disabled={busy} className="study-primary">{busy?'Verifying…':'Verify completed quest'}</button>
+              <button type="button" onClick={()=>void verifyReplay()} disabled={busy} className="study-primary">{busy?'Verifying…':'Collect pending XP'}</button>
             ) : passed && total > 1 ? (
               <button type="button" onClick={() => goToQuestion(nextIndex)} className="study-primary">
                 {remaining < 0 && nextIndex === 0 ? 'Review from start' : 'Next question'} <ArrowRight size={16}/>
@@ -433,14 +440,16 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
                 {busy ? 'Checking.' : 'Check answer'}
               </button>
             )}
-            {active&&correct===total&&(rankFailed||rankUnavailable)&&!submitted&&<button type="button" disabled={busy} onClick={()=>void saveAnswers(true)} className="btn btn-ghost">Save practice only (no verified XP)</button>}
+            {active&&submitted&&completionError&&<button type="button" disabled={isCompleting} onClick={()=>void complete(true)} className="btn btn-ghost">Complete practice only (no XP)</button>}
+            {active&&correct===total&&(rankFailed||rankUnavailable)&&!submitted&&<button type="button" disabled={busy} onClick={()=>void saveAnswers(true)} className="btn btn-ghost">Save practice only (no XP)</button>}
             {active&&rankFailed&&correct===total&&!submitted&&<button type="button" disabled={busy} onClick={()=>{setDraft(previous=>({...previous,checked:{}}));setRankFailed(false);setError('')}} className="text-sm underline">Edit checked answers</button>}
             {active && !submitted && <span className="text-sm text-[var(--color-ink-2)]">{saveStatus}</span>}
           </div>
         </section>
       </div>
+      {completionError&&<p role="alert" className="text-sm text-[var(--color-ink)] border border-[var(--color-rule)] p-3 rounded-xl">{completionError}</p>}
       <p className="text-sm text-[var(--color-ink-3)]">
-        {!aptitude && 'No code runs in this exercise. '}Your browser gives immediate feedback. Eligible submissions are independently graded by the server for verified XP; personal progress is kept separately.
+        {!aptitude && 'No code runs in this exercise. '}Your browser gives immediate feedback. XP is awarded only after the server accepts quest completion.
       </p>
     </article>
   )

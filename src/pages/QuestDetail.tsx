@@ -21,7 +21,8 @@ interface QuestDetailProps {
     sourceLanguage?: string;
     githubUrl?: string;
   }) => void
-  completeActiveQuest: () => void
+  completeActiveQuest: () => void | Promise<void>
+  completionError?:string
   setCurrentPage: (page: string) => void
   updateProfile: (updates: Partial<UserProgress>) => void
 }
@@ -40,7 +41,7 @@ function validateGitHubUrl(value: string): ValidationState {
 }
 export function QuestDetail({
   selectedQuestId, setSelectedQuestId, userProgress, activeSubmission, questCompleted,
-  isCompleting, submitQuest, completeActiveQuest, setCurrentPage, updateProfile
+  isCompleting, submitQuest, completeActiveQuest, completionError, setCurrentPage, updateProfile
 }: QuestDetailProps) {
   const initialProgress = useRef(userProgress)
   const currentQuest = getQuestById(selectedQuestId) ?? learningPath[0].quests[0]
@@ -295,7 +296,7 @@ Keep your answer concise and direct. It will be displayed in a small modal. Answ
               {!!url.trim() && !urlCheck.isValid && <p role="alert">{urlCheck.message}</p>}
             </details>
             <div role="status" className="qd-feedback">
-              {error || (github && result && !changed ? 'Sample only. Switch to Code editor and check your own work to earn XP.' : changed ? 'Your work has changed. Check it again to update your results.'
+              {completionError || error || (github && result && !changed ? 'Sample only. Switch to Code editor and check your own work to earn XP.' : changed ? 'Your work has changed. Check it again to update your results.'
                 : ready ? result.overallVerdict === 'pass' ? 'All checks passed. Complete the quest to collect your XP.'
                   : 'Some objectives need manual review. You can still complete the quest.'
                 : failed ? <>

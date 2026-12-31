@@ -13,6 +13,7 @@ import { safeGitHubRepoUrl, MAX_SOURCE_CHARS } from '../lib/submissionSecurity'
 // In-memory single source of truth, starts with default until hydrated
 let currentUserId: string | null = null
 let accountEpoch = 0
+let protectedScore: {xp:number;level:number} | null = null
 let activeProgress: UserProgress = { ...defaultProgress }
 
 function getMockHtmlForUrl(url: string): string {
@@ -83,6 +84,13 @@ function exactPass(quest: Quest, submission?: QuestSubmission): boolean {
 
 export const progressService = {
   getActiveQuestForPath,
+  setProtectedScore(userId:string, score:{xp:number;level:number;bonusAchievementIds?:string[]}):UserProgress {
+    if (currentUserId!==userId) return this.getProgress()
+    protectedScore={xp:score.xp,level:score.level}
+    activeProgress={...activeProgress,...protectedScore,unlockedAchievements:[...new Set([...activeProgress.unlockedAchievements,...(score.bonusAchievementIds??[])])]}
+    storageService.saveProgress(userId,activeProgress)
+    return this.getProgress()
+  },
   isActiveAccount(userId: string | undefined): boolean { return !!userId && currentUserId === userId },
   switchPath(path: PathId): UserProgress {
     const updated = normalizePath({ ...activeProgress, chosenPath: path })
@@ -99,9 +107,9 @@ export const progressService = {
   /**
    * Saves progress to in-memory state, localStorage, and queues cloud sync.
    */
-  saveProgress(progress: UserProgress, completedQuestId?: string): void {
+  saveProgress(progress: UserProgress, completedQuestId?: string,serverAchievementIds?:string[]): void {
     const before = activeProgress
-    activeProgress = applyMissions(activeProgress, normalizePath(progress))
+    activeProgress = applyMissions(activeProgress, normalizePath(protectedScore?{...progress,...protectedScore}:progress), undefined, !protectedScore)
     if (currentUserId) {
       storageService.saveProgress(currentUserId, activeProgress)
     } else {
@@ -109,7 +117,7 @@ export const progressService = {
     }
     // Queue background cloud sync (no-op if not authenticated)
     syncService.queuePush(activeProgress)
-    if (currentUserId) publishRewardReceipt(currentUserId, createRewardReceipt(before, activeProgress, completedQuestId))
+    if (currentUserId) publishRewardReceipt(currentUserId, createRewardReceipt(before, activeProgress, completedQuestId, !!protectedScore, serverAchievementIds))
   },
 
   /**
@@ -147,14 +155,15 @@ export const progressService = {
    * Completes the given quest, adds XP, recalculates level,
    * unlocks the next quest, and updates the activeQuest pointer.
    */
-  completeQuest(questId: string): UserProgress {
+  completeQuest(questId: string, score?:{xp:number;level:number;bonusAchievementIds?:string[];earnedAchievementIds?:string[]}): UserProgress {
     const quest = getQuestById(questId)
     if (!quest || isCompleted(activeProgress, questId)) return activeProgress
     const path = getQuestPathId(questId)
     if (!path || getPathId(activeProgress.chosenPath) !== path || getActiveQuestForPath(path, activeProgress) !== questId) return activeProgress
     if (!exactPass(quest, activeProgress.submissions?.[questId])) return activeProgress
 
-    const newXp = activeProgress.xp + quest.xpReward
+    if(protectedScore&&score)protectedScore={xp:score.xp,level:score.level}
+    const newXp = protectedScore?.xp ?? activeProgress.xp + quest.xpReward
     const newLevel = this.calculateLevel(newXp)
 
     const newCompletedQuests = [...activeProgress.completedQuests]
@@ -213,11 +222,12 @@ export const progressService = {
       newlyUnlockedIds.push(unlock.achievement.id);
     }
 
-    const finalXp = newXp + extraXp;
+    const finalXp = protectedScore?.xp ?? newXp + extraXp;
     const finalLevel = this.calculateLevel(finalXp);
     const finalUnlockedAchievements = [
       ...(activeProgress.unlockedAchievements || []),
-      ...newlyUnlockedIds
+      ...newlyUnlockedIds,
+      ...(score?.bonusAchievementIds??[])
     ];
 
     const updatedProgress: UserProgress = {
@@ -228,7 +238,7 @@ export const progressService = {
       completedQuests: newCompletedQuests,
       unlockedQuestlines: [...activeProgress.unlockedQuestlines],
       completedBossQuests: newCompletedBossQuests,
-      unlockedAchievements: finalUnlockedAchievements,
+      unlockedAchievements: [...new Set(finalUnlockedAchievements)],
       submissions: {
         ...activeProgress.submissions,
         ...(activeProgress.submissions?.[questId] ? { [questId]: {
@@ -244,7 +254,7 @@ export const progressService = {
       }
     }
 
-    this.saveProgress(updatedProgress, questId)
+    this.saveProgress(updatedProgress, questId,score?.earnedAchievementIds)
     return this.getProgress()
   },
 
@@ -254,7 +264,7 @@ export const progressService = {
   resetProgress(): UserProgress {
     const reset: UserProgress = { ...defaultProgress }
     this.saveProgress(reset)
-    return reset
+    return this.getProgress()
   },
 
   /**
@@ -437,7 +447,7 @@ export const progressService = {
    * Completes a submitted quest — only callable when submission status is 'submitted'.
    * Delegates to completeQuest() for XP/achievement logic, then marks submission as 'completed'.
    */
-  completeSubmittedQuest(questId: string): UserProgress {
+  completeSubmittedQuest(questId: string, score?:{xp:number;level:number;bonusAchievementIds?:string[];earnedAchievementIds?:string[]}): UserProgress {
     const submission = activeProgress.submissions?.[questId]
     const quest = getQuestById(questId)
     const path = getQuestPathId(questId)
@@ -449,7 +459,7 @@ export const progressService = {
     }
 
     // One atomic local save awards XP and marks the validated submission complete.
-    return this.completeQuest(questId)
+    return this.completeQuest(questId,score)
   },
 
   /**
@@ -466,7 +476,7 @@ export const progressService = {
   async hydrateFromCloud(userId: string): Promise<UserProgress> {
     const epoch = ++accountEpoch
     syncService.stopSync()
-    if (currentUserId !== userId) activeProgress = structuredClone(defaultProgress)
+    if (currentUserId !== userId) { activeProgress = structuredClone(defaultProgress); protectedScore=null }
     currentUserId = userId
     const hydrated = await syncService.hydrate(userId)
     if (currentUserId !== userId || accountEpoch !== epoch) return this.getProgress()
@@ -484,6 +494,7 @@ export const progressService = {
       syncService.stopSync()
       accountEpoch++
       currentUserId = null
+      protectedScore=null
       activeProgress = structuredClone(defaultProgress)
     }
   }

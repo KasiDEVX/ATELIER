@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test:release": "node scripts/generate-verified-catalog.mjs --check && node tests/unified-practice.test.mjs && node tests/legacy-quest-credit.test.mjs && node tests/verified-progress-handler.test.mjs && node tests/verified-community.browser.mjs && node tests/admin-panel.browser.mjs && node tests/c-submission.browser.mjs && npm run build"
+    "test:release": "node scripts/generate-verified-catalog.mjs --check && node scripts/generate-score-catalog.mjs --check && node tests/unified-practice.test.mjs && node tests/legacy-quest-credit.test.mjs && node tests/protected-score.test.mjs && node tests/verified-progress-handler.test.mjs && node tests/score-handler.test.mjs && node tests/verified-community.browser.mjs && node tests/admin-panel.browser.mjs && node tests/c-submission.browser.mjs && node tests/protected-score.browser.mjs && node tests/aptitude-variants.browser.mjs && node tests/onboarding.browser.mjs && node tests/reward-celebrations.browser.mjs && npm run build"
   },
   "keywords": [],
   "author": "",

@@ -24,7 +24,7 @@ import { ThemeProvider } from './contexts/ThemeContext'
 
 function AppContent() {
   const { user, session, loading, recoveryMode } = useAuth()
-  const progress = useProgress(loading || recoveryMode ? null : user)
+  const progress = useProgress(loading || recoveryMode ? null : user, session?.user.id===user?.id ? session?.access_token : undefined)
   
   const [currentPage, setCurrentPage] = useState('Dashboard')
   useActivityTracker(progress.userProgress, progress.updateProfile, progress.ready && progress.userProgress.profileCompleted,
@@ -142,7 +142,7 @@ function AppContent() {
         const selected = getQuestById(selectedQuestId)
         const submission = submissions?.[selectedQuestId] ?? null
         const screenKey = user?.id + ':' + selectedQuestId
-        if (selected?.objectives.some(o => o.answer)) return <AnswerQuest key={screenKey} onNext={openCurrentQuest} onOpenQuest={id=>setSelectedQuestId(id)} quest={selected} progress={progress.userProgress} submit={progress.submitQuest} complete={progress.completeActiveQuest} isCompleting={progress.isCompleting} back={() => setCurrentPage('Questline')} />
+        if (selected?.objectives.some(o => o.answer)) return <AnswerQuest key={screenKey} onNext={openCurrentQuest} onOpenQuest={id=>setSelectedQuestId(id)} quest={selected} progress={progress.userProgress} submit={progress.submitQuest} complete={progress.completeActiveQuest} completionError={progress.completionError} creditedQuestIds={progress.scoreStatus?.creditedQuestIds} claimCompletedQuest={progress.claimCompletedQuest} isCompleting={progress.isCompleting} back={() => setCurrentPage('Questline')} />
         return (
           <QuestDetail key={screenKey}
             userProgress={progress.userProgress}
@@ -153,6 +153,7 @@ function AppContent() {
             activeSubmission={submission}
             submitQuest={progress.submitQuest}
             completeActiveQuest={progress.completeActiveQuest}
+            completionError={progress.completionError}
             setCurrentPage={setCurrentPage}
             updateProfile={progress.updateProfile}
           />
@@ -175,14 +176,7 @@ function AppContent() {
           />
         )
       case 'Leaderboard':
-        return <Leaderboard userProgress={progress.userProgress} performanceMode={performanceMode} onBack={() => setCurrentPage('Dashboard')} onOpenVerifiedQuest={(path,id)=>{
-          const quest=getQuestById(id)
-          if(!quest)return
-          const state=progressService.getQuestState(quest,progress.userProgress)
-          const next=state==='locked'?progressService.getActiveQuestForPath(path,progress.userProgress):id
-          progress.switchPath(path)
-          if(next){setSelectedQuestId(next);setCurrentPage('QuestDetail')}else setCurrentPage('Questline')
-        }} />
+        return <Leaderboard onBack={() => setCurrentPage('Dashboard')} />
       case 'Sandbox':
         return userIsDev ? <ValidationSandbox /> : null
       case 'DeveloperMode':

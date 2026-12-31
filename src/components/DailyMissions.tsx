@@ -18,16 +18,16 @@ export function DailyMissions({progress, practice, mentor}:{
   return <section className="missions" aria-label="Daily missions">
     <div className="study-row">
       <h2>Daily missions</h2>
-      <span><Sparkles size={16}/> {cleared.length === 3 ? 'All done · +30 XP' : cleared.length + ' of 3 · Resets at midnight'}</span>
+      <span><Sparkles size={16}/> {cleared.length === 3 ? 'All done' : cleared.length + ' of 3 · Resets at midnight'}</span>
     </div>
     <div className="mission-list">
-      {missions.map(({id,title,xp,target,detail}) => {
+      {missions.map(({id,title,target,detail}) => {
         const done = day[id] === target
         const Icon = done ? Check : {check:Target,focus:Clock3,finish:Flag}[id]
         return <button key={id} disabled={done} onClick={id === 'focus' && !progress.activeQuest ? mentor : practice}>
-          <span className="mission-top"><Icon size={19}/>{title}<b>+{xp} XP</b></span>
+          <span className="mission-top"><Icon size={19}/>{title}</span>
           <span>{detail}</span>
-          <span className="mission-end">{done ? 'Earned' : id === 'focus' ? day.focus + ' / 5 min' :
+          <span className="mission-end">{done ? 'Done' : id === 'focus' ? day.focus + ' / 5 min' :
             progress.activeQuest ? 'Open quest' : 'Explore paths'} {!done && <ArrowRight size={15}/>}</span>
         </button>
       })}

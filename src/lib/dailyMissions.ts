@@ -26,7 +26,7 @@ export function missionAwards(before:UserProgress, after:UserProgress) {
   return missions.filter(({id,target}) => day[id] >= target && prior[id] < target)
 }
 
-export function applyMissions(before:UserProgress, after:UserProgress, date = studyDate()): UserProgress {
+export function applyMissions(before:UserProgress, after:UserProgress, date = studyDate(), awardXp = true): UserProgress {
   if (!before.profileCompleted || !after.profileCompleted) return after
   const day = missionDay(before, date)
   const id = before.activeQuest
@@ -41,7 +41,7 @@ export function applyMissions(before:UserProgress, after:UserProgress, date = st
   if (completed) day.finish = 1
   day.focus = Math.min(5, day.focus + Math.max(0, after.stats.totalStudyMinutes - before.stats.totalStudyMinutes))
   const result = {...after, dailyMissions:day}
-  const bonus = missionAwards(before, result).reduce((sum,m) => sum + m.xp, 0)
+  const bonus = awardXp ? missionAwards(before, result).reduce((sum,m) => sum + m.xp, 0) : 0
   const xp = after.xp + bonus
   return {...result, xp, level: bonus ? Math.floor(xp / 250) + 1 : after.level, stats:{
     ...after.stats, weeklyXP: after.stats.weeklyXP + bonus + (completed ? Math.max(0,after.xp-before.xp) : 0),

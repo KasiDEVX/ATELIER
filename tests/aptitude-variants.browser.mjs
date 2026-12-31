@@ -2,6 +2,9 @@
 import { strict as assert } from 'node:assert'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
+import {useFakeScoreEnvironment,makeFakeScoreService} from './protected-score-mock.mjs'
+useFakeScoreEnvironment()
+const fakeScore=makeFakeScoreService()
 const server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 let browser
 try {
@@ -14,10 +17,10 @@ try {
   page.on('pageerror',error=>errors.push(error.message))
   await page.route('**/*',route=>{
     const url=new URL(route.request().url())
-    if(url.origin!==origin)return route.fulfill({json:[]})
+    if(url.origin!==origin)return fakeScore.handle(route,'apt-learner')
     if(url.pathname==='/src/contexts/AuthContext.tsx')return route.fulfill({
       contentType:'application/javascript',
-      body:"const user={id:'apt-learner',email:'practice@example.com'};export const AuthProvider=({children})=>children,useAuth=()=>({user,loading:false})"
+      body:"const user={id:'apt-learner',email:'practice@example.com'};export const AuthProvider=({children})=>children,useAuth=()=>({user,session:{user,access_token:'synthetic-token'},loading:false})"
     })
     return route.continue()
   })
@@ -58,8 +61,8 @@ try {
   second.setDefaultTimeout(12000)
   await second.route('**/*',route=>{
     const url=new URL(route.request().url())
-    if(url.origin!==origin)return route.fulfill({json:[]})
-    if(url.pathname==='/src/contexts/AuthContext.tsx')return route.fulfill({contentType:'application/javascript',body:"const user={id:'apt-learner-b',email:'fixture-b@example.com'};export const AuthProvider=({children})=>children,useAuth=()=>({user,loading:false})"})
+    if(url.origin!==origin)return fakeScore.handle(route,'apt-learner-b')
+    if(url.pathname==='/src/contexts/AuthContext.tsx')return route.fulfill({contentType:'application/javascript',body:"const user={id:'apt-learner-b',email:'fixture-b@example.com'};export const AuthProvider=({children})=>children,useAuth=()=>({user,session:{user,access_token:'synthetic-token'},loading:false})"})
     return route.continue()
   })
   await second.addInitScript(progress=>localStorage.setItem('atelier_progress_apt-learner-b',JSON.stringify(progress)),baseline)

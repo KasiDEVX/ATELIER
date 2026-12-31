@@ -101,11 +101,13 @@ export function Dashboard({saveGoal, userProgress: progress, xp, level, streak, 
           <div className="study-row"><h2>Your progress</h2><span>Level {level}</span></div>
           <div className="study-row study-values"><span>{xp.toLocaleString()} XP</span><span>{Math.max(0, level*250-xp)} XP to level {level+1}</span></div>
           <Meter percent={xpProgressPercent}/>
-          <div className="study-row study-values"><span>This week</span><span>{focusMinutes} min</span></div>
+          <div className="study-row study-values" aria-label="My week"><h3 className="font-semibold">My week</h3><span>{focusMinutes} min</span></div>
+          <div className="study-row study-values"><span>{progress.stats.weeklyQuestCount} quests completed</span><span>{progress.stats.weeklyXP.toLocaleString()} XP earned</span></div>
           <div className="study-week">{focusSeries.map((minutes,i) =>
             <div key={i} title={minutes + ' minutes'}><span>{minutes}</span>
               <i style={{height: 3 + 26 * minutes / Math.max(1,...focusSeries)}}/>
               {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</div>)}</div>
+          <div className="study-row study-values"><span>Best sign-in streak</span><span>{progress.stats.longestStreak} days</span></div>
         </section>
       </div>
       {review && <div className="study-row mt-5 rounded-2xl surface-2 p-5">

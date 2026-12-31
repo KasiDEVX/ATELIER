@@ -19,7 +19,7 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
   const user='cpp-submit-'+scenario, progressKey='atelier_progress_'+user
   const questId=i=>i===5?path+'-boss':path+'-0'+(i+1)
-  const completed=[],calls=[];let mode=fallback?scenario:'ok',xp=0
+  const completed=[],calls=[],credited=[];let mode=fallback?scenario:'ok',xp=0,scoreXp=0
   const status=()=>({verifiedXp:xp,completedQuestIds:[...completed],nextQuestByPath:{aptitude:'apt-01',c:'c-01',cpp:'cpp-01',[path]:completed.length<6?questId(completed.length):null}})
   await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url())
@@ -32,6 +32,15 @@ try{
    const reply=(data,code=200)=>route.fulfill({status:code,headers,json:data})
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers})
    if(url.pathname.startsWith('/rest/v1/'))return req.method()==='GET'?reply({code:'PGRST116'},406):reply({})
+   if(url.pathname==='/functions/v1/score-progress'){
+    const body=req.postDataJSON()
+    const protectedStatus=()=>({xp:scoreXp,level:Math.floor(scoreXp/250)+1,creditedQuestIds:[...credited],bonusAchievementIds:credited.length?['ach-prog-001']:[]})
+    if(body.action==='status')return reply(protectedStatus())
+    assert.equal(body.action,'complete');assert.deepEqual(Object.keys(body).sort(),['action','questId'])
+    assert(completed.includes(body.questId));if(credited.includes(body.questId))return reply({...protectedStatus(),earnedXp:0,earnedAchievementIds:[]})
+    const first=credited.length===0;credited.push(body.questId);const earn=first?100:50;scoreXp+=earn
+    return reply({...protectedStatus(),earnedXp:earn,earnedAchievementIds:first?['ach-prog-001']:[]})
+   }
    if(url.pathname!='/functions/v1/verified-progress')return reply({},404)
    const body=req.postDataJSON();assert.equal(req.headers()['authorization'],'Bearer synthetic-token')
    if(body.action==='status')return mode==='unavailable'?reply({},503):reply(status())
@@ -52,7 +61,7 @@ try{
   const start=()=>page.getByRole('button',{name:/^(Start|Continue) quest$/}).first().click()
   await page.goto(origin);await start()
   for(let i=0;i<bank.length;i++){
-   await page.getByText(mode==='unavailable'?'Verified service unavailable':'Server-verified quest',{exact:true}).waitFor()
+   await page.getByText(mode==='unavailable'?'XP validation unavailable':'Ready to earn XP',{exact:true}).waitFor()
    const before=await readProgress()
    const field=page.locator('.answer-area textarea')
    await field.fill('wrong')
@@ -74,7 +83,7 @@ try{
    }
    if(fallback){
     assert.equal((await readProgress()).xp,before.xp)
-    await click('Save practice only (no verified XP)')
+    await click('Save practice only (no XP)')
    }
    await page.getByRole('button',{name:/Complete quest/i}).click()
    await page.getByRole('dialog').waitFor().catch(async e=>{console.log('FAILED',path,i,await readProgress(),await page.locator('body').innerText());throw e})
@@ -82,11 +91,11 @@ try{
    const after=await readProgress()
    assert([...after.completedQuests,...after.completedBossQuests].includes(questId(i)))
    assert.equal(after.submissions[questId(i)].validationResult.overallVerdict,'pass')
-   assert(after.xp>before.xp)
+   if(fallback)assert.equal(after.xp,before.xp);else assert(after.xp>before.xp)
    assert.equal(calls.length,fallback?(mode==='reject'?2:0):i+1)
    if(i<bank.length-1)await next()
   }
-  assert.equal(completed.length,fallback?0:6);if(fallback)assert.equal(xp,0);assert.deepEqual(errors,[])
+  assert.equal(completed.length,fallback?0:6);assert.equal(credited.length,fallback?0:6);if(fallback)assert.equal(xp,0);assert.deepEqual(errors,[])
   await page.close()
  }
  console.log('PASS signed-in mobile submission, wrong retry, correct local and mock verified grading, all 12 C/C++ quests (including both multi-answer bosses), rejection edit/recheck, and known-unavailable practice-only completion without verified XP.')

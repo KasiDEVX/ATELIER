@@ -1,20 +1,28 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import type { PathId } from '../data/learningPath'
+import { getQuestPathId, type PathId } from '../data/learningPath'
+import { scoreClient,scoreErrorMessage,type ProtectedScore } from '../lib/scoreClient'
 import { UserProgress } from '../data/userProgress'
 import { progressService } from '../services/progressService'
 import type { User } from '@supabase/supabase-js'
 
-export function useProgress(authUser?: User | null) {
+export function useProgress(authUser?: User | null,accessToken?:string) {
   const [userProgressState, setUserProgressState] = useState<UserProgress>(() => progressService.getProgress())
   const [questStarted, setQuestStarted] = useState(false)
   const [isCompleting, setIsCompleting] = useState(false)
   const [loadedAccount, setLoadedAccount] = useState<string>()
   const [syncing, setSyncing] = useState(false)
+  const [scoreStatus,setScoreStatus]=useState<ProtectedScore|null>(null)
+  const [completionError,setCompletionError]=useState('')
+  const requestSequence=useRef(0)
+  const pendingCompletion=useRef(false)
+  const tokenRef=useRef(accessToken);tokenRef.current=accessToken
+  const userRef=useRef(authUser?.id);userRef.current=authUser?.id
   const completionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const clearCompletion = () => {
     if (completionTimer.current !== null) clearTimeout(completionTimer.current)
     completionTimer.current = null
+    setCompletionError('')
     setIsCompleting(false)
   }
 
@@ -25,16 +33,25 @@ export function useProgress(authUser?: User | null) {
   // Hydrate from cloud when auth user changes
   useEffect(() => {
     let cancelled = false
+    requestSequence.current++
+    pendingCompletion.current=false
+    if(completionTimer.current!==null){clearTimeout(completionTimer.current);completionTimer.current=null}
+    setScoreStatus(null);setCompletionError('');setIsCompleting(false)
     if (authUser?.id) {
       setSyncing(true)
       progressService.hydrateFromCloud(authUser.id)
         .then((hydrated) => {
           if (cancelled) return
-          setUserProgressState(hydrated)
+          setUserProgressState(progressService.setProtectedScore(authUser.id,{xp:hydrated.xp,level:Math.floor(hydrated.xp/250)+1}))
           progressService.setSyncEnabled(true, authUser.id)
+          const token=tokenRef.current,seq=++requestSequence.current
+          if(token)void scoreClient.status(token).then(score=>{
+            if(!cancelled&&seq===requestSequence.current&&userRef.current===authUser.id){setScoreStatus(score);setUserProgressState(progressService.setProtectedScore(authUser.id,score))}
+          }).catch(()=>{/* Last synced score stays visible; no new XP is minted offline. */})
         })
         .catch((err) => {
           console.warn('[useProgress] Cloud hydration failed:', err)
+          if(!cancelled&&progressService.isActiveAccount(authUser.id))setUserProgressState(progressService.setProtectedScore(authUser.id,{xp:0,level:1}))
         })
         .finally(() => {
           if (cancelled) return
@@ -73,19 +90,53 @@ export function useProgress(authUser?: User | null) {
   /**
    * Step 2: Complete a submitted quest — grants XP, achievements, unlocks next quest.
    */
-  const completeActiveQuest = () => {
-    if (!activeQuestId || completionTimer.current !== null) return
-    setIsCompleting(true)
+  const claimCompletedQuest = async (questId:string) => {
+    const owner=userRef.current,token=tokenRef.current
+    if(!owner||!token||pendingCompletion.current)return false
+    const submission=progressService.getProgress().submissions[questId]
+    const path=getQuestPathId(questId)
+    const source=path==='frontend'&&submission?.sourceCode?{code:submission.sourceCode,language:(submission.sourceLanguage||'html').toLowerCase()}:undefined
+    pendingCompletion.current=true
+    setCompletionError('')
+    try{
+      const award=await scoreClient.complete(token,questId,source)
+      if(userRef.current!==owner||!progressService.isActiveAccount(owner))return false
+      requestSequence.current++
+      setScoreStatus(award)
+      setUserProgressState(progressService.setProtectedScore(owner,award))
+      return true
+    }catch(e){if(userRef.current===owner)setCompletionError(scoreErrorMessage(e));return false}
+    finally{if(userRef.current===owner)pendingCompletion.current=false}
+  }
 
-    const updated = progressService.completeSubmittedQuest(activeQuestId)
-    setUserProgressState(updated)
-    setQuestStarted(false)
-
-    // Reset completing flag after transition animation
-    completionTimer.current = setTimeout(() => {
-      completionTimer.current = null
-      setIsCompleting(false)
-    }, 1500)
+  const completeActiveQuest = async (practiceOnly=false) => {
+    const owner=userRef.current,token=tokenRef.current,questId=progressService.getProgress().activeQuest
+    if(!owner||!questId||completionTimer.current!==null||pendingCompletion.current)return
+    const submission=progressService.getProgress().submissions[questId]
+    const path=getQuestPathId(questId)
+    if(!submission||submission.status!=='submitted'||submission.validationResult?.overallVerdict!=='pass')return
+    pendingCompletion.current=true;setIsCompleting(true);setCompletionError('')
+    let committed=false
+    try{
+      if(!practiceOnly){
+        if(!token)throw Error('Sign-in required')
+        const source=path==='frontend'&&submission.sourceCode?{code:submission.sourceCode,language:(submission.sourceLanguage||'html').toLowerCase()}:undefined
+        const award=await scoreClient.complete(token,questId,source)
+        if(userRef.current!==owner||!progressService.isActiveAccount(owner))return
+        requestSequence.current++;setScoreStatus(award)
+        if(progressService.getProgress().activeQuest!==questId){
+          setUserProgressState(progressService.setProtectedScore(owner,award));return
+        }
+        setUserProgressState(progressService.completeSubmittedQuest(questId,award))
+      }else{
+        if(path==='frontend')return
+        setUserProgressState(progressService.completeSubmittedQuest(questId))
+      }
+      committed=true
+      setQuestStarted(false)
+      completionTimer.current=setTimeout(()=>{completionTimer.current=null;setIsCompleting(false)},1500)
+    }catch(e){if(userRef.current===owner)setCompletionError(scoreErrorMessage(e))}
+    finally{if(userRef.current===owner){pendingCompletion.current=false;if(!committed)setIsCompleting(false)}}
   }
 
   const switchPath = (path: PathId) => {
@@ -99,6 +150,7 @@ export function useProgress(authUser?: User | null) {
     const reset = progressService.resetProgress()
     setUserProgressState(reset)
     setQuestStarted(false)
+    setCompletionError('')
     setIsCompleting(false)
   }
 
@@ -149,6 +201,9 @@ export function useProgress(authUser?: User | null) {
     submitQuest,
     switchPath,
     completeActiveQuest,
+    claimCompletedQuest,
+    completionError,
+    scoreStatus,
     resetProgress,
     completeOnboarding,
     updateProfile,

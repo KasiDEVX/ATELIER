@@ -2,6 +2,9 @@
 import { strict as assert } from 'node:assert'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
+import {useFakeScoreEnvironment,makeFakeScoreService} from './protected-score-mock.mjs'
+useFakeScoreEnvironment()
+const fakeScore=makeFakeScoreService()
 
 const server = await createServer({server: {host: '127.0.0.1', port: 0, hmr: false}, logLevel: 'error'})
 let browser
@@ -16,10 +19,10 @@ try {
   // Isolate the local learner completely from authentication and cloud services.
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
-    if (url.origin !== origin) return route.fulfill({json: []})
+    if (url.origin !== origin) return fakeScore.handle(route,'sample')
     if (url.pathname === '/src/contexts/AuthContext.tsx') {
       return route.fulfill({contentType:'application/javascript', body:
-        "const user={id:'sample',email:'sample@example.com'};export const AuthProvider=({children})=>children,useAuth=()=>({user,loading:false})"})
+        "const user={id:'sample',email:'sample@example.com'};export const AuthProvider=({children})=>children,useAuth=()=>({user,session:{user,access_token:'synthetic-token'},loading:false})"})
     }
     return route.continue()
   })
@@ -47,7 +50,7 @@ try {
   await page.clock.runFor(61000)
   await click('Check answer')
   await page.getByRole('button',{name:/Complete quest/i}).click()
-  await visible('+115 XP')
+  await visible('+100 XP')
   await page.getByRole('dialog').getByText('First Steps',{exact:true}).waitFor()
   await page.getByRole('dialog').getByRole('button',{name:'Next quest'}).click()
   await click('Home')
@@ -68,6 +71,7 @@ try {
   await visible('Stream Initiate')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),375)
   // A returning C learner has completed the original five quests.
+  fakeScore.seed('sample',450,['c-01','c-02','c-03','c-04','c-05'],['ach-prog-001','ach-prog-002','ach-c-001'])
   await page.evaluate(() => {
     const key = 'atelier_progress_sample'
     const saved = JSON.parse(localStorage.getItem(key))

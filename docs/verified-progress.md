@@ -1,5 +1,7 @@
 # Verified progress and public ranking
 
+The public leaderboard is now backed by the separate protected-score system described in [protected-score.md](protected-score.md). The earlier verified and historical data below remains available to the server as evidence and migration provenance, rather than being shown as two XP totals in the UI.
+
 Practice quests, personal XP, and achievements are unchanged and not authoritative. Only server-graded aptitude and C/C++ output-tracing quests count as verified XP. Community ranking also includes a separately labelled, one-time historical credit for previously recorded eligible completions. Frontend coding quests remain practice-only. C/C++ source is never executed.
 
 ## Deploy safely

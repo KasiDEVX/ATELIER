@@ -113,11 +113,11 @@ export function RewardCelebration({ accountId, next }: { accountId: string; next
           style={{'--medal-color':RARITY_CONFIG[achievement.rarity].color, '--reveal-delay':Math.min(600, 150 + (i + Number(!!chapter)) * 110) + 'ms'} as CSSProperties}>
           <div className="reward-medal-icon"><Icon size={23} aria-hidden="true"/></div>
           <div><small>{achievement.rarity} · Achievement earned</small><strong>{achievement.title}</strong><p>{achievement.description}</p>
-          <span className="reward-medal-value">+{xpReward} XP · {achievementPoints} AP</span></div>
+          <span className="reward-medal-value">{xpReward>0? "+"+xpReward+" XP · ": ""} · {achievementPoints} AP</span></div>
         </article>
       })}
     </section>}
-    {quest && <div className="reward-line"><span>Quest reward</span><b>+{quest.xpReward} XP</b></div>}
+    {quest && <div className="reward-line"><span>Quest reward</span><b>{batch.protectedXp? (batch.questXp>0?"+"+batch.questXp+" XP":"Practice saved"): "+"+quest.xpReward+" XP"}</b></div>}
     {missions.map(mission => <div className="reward-line" key={mission.id}><span>Mission · {mission.title}</span><b>+{mission.xp} XP</b></div>)}
     <div className="reward-actions">
       <button ref={primaryButton} type="button" className="study-primary" onClick={() => {

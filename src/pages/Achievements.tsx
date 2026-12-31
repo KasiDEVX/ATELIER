@@ -4,6 +4,7 @@ import type { UserProgress } from '../data/userProgress'
 import { achievements, getDisplayData } from '../data/achievements'
 import { allQuestSections, getQuestById } from '../data/learningPath'
 import { calculateRewards, getAchievementProgress, type UserStats } from '../lib/achievementEngine'
+import {scoreBonusAchievementIds} from '../data/scoreBonuses.generated'
 import './Achievements.css'
 
 // Hide untracked goals from the earnable catalog, but honor any previous awards.
@@ -43,7 +44,7 @@ export function Achievements({userProgress: p, onPractice}: Props) {
       const title = next && getQuestById(next)?.title
       const priority = data.isEarned ? 10 + p.unlockedAchievements.indexOf(a.id) :
         next && next === p.activeQuest ? 3 : secret ? -1 : current / Math.max(1,target)
-      return { ...data, current, target, secret, priority, title, xp:calculateRewards(a).xpReward }
+      return { ...data, current, target, secret, priority, title, xp:scoreBonusAchievementIds.has(a.id)?calculateRewards(a).xpReward:0,ap:calculateRewards(a).achievementPoints }
     }).sort((a,b) => b.priority - a.priority)
   const earnedCount = catalog.filter(a => a.isEarned).length
   const visible = catalog.filter(a => (filter === 'All' || a.isEarned === (filter === 'Earned')) &&
@@ -87,7 +88,7 @@ export function Achievements({userProgress: p, onPractice}: Props) {
           const Icon = a.secret ? Lock : a.category === 'Boss' ? ShieldCheck : a.category === 'Streak' ? Flame : Award
           return <li key={a.id} data-earned={a.isEarned}>
             <div className="honor-label"><Icon size={21}/>{a.category} · {a.rarity}
-              {!a.secret && <span>+{a.xp} XP</span>}
+              {!a.secret && <span>{a.xp>0? "+"+a.xp+" XP · ": ""}{a.ap} AP</span>}
             </div>
             <h3>{a.displayTitle}</h3>
             <p>{a.displayDescription}</p>
