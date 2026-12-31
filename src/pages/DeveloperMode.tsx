@@ -6,31 +6,21 @@ import {
 } from 'lucide-react'
 import { ValidationSandbox } from './ValidationSandbox'
 import { achievements } from '../data/achievements'
-import { learningPath, Quest } from '../data/learningPath'
+import { learningPath } from '../data/learningPath'
+import { userProgress as defaultProgress, type UserProgress } from '../data/userProgress'
+import { AdminLearners } from './AdminLearners'
 import { progressService } from '../services/progressService'
 
-interface DeveloperModeProps {
-  userProgress: any
-  xp: number
-  level: number
-  updateProfile: (data: any) => void
-  resetProgress: () => void
-  setSelectedQuestId: (id: string) => void
-  setCurrentPage: (page: string) => void
-}
+type TabType = 'learners' | 'sandbox' | 'inspector' | 'tester' | 'debugger'
 
-type TabType = 'sandbox' | 'inspector' | 'tester' | 'debugger'
-
-export function DeveloperMode({
-  userProgress,
-  xp,
-  level,
-  updateProfile,
-  resetProgress,
-  setSelectedQuestId,
-  setCurrentPage
-}: DeveloperModeProps) {
-  const [activeTab, setActiveTab] = useState<TabType>('sandbox')
+export function DeveloperMode() {
+  const [activeTab, setActiveTab] = useState<TabType>('learners')
+  // The original debugging tools now mutate only an ephemeral synthetic profile.
+  const [userProgress, setSimulation] = useState<UserProgress>(() => structuredClone(defaultProgress))
+  const updateProfile = (data: Partial<UserProgress>) => setSimulation(prev => ({ ...prev, ...data }))
+  const resetProgress = () => setSimulation(structuredClone(defaultProgress))
+  const xp = userProgress.xp
+  const level = userProgress.level
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   
   // Custom manual state for editing JSON or values
@@ -53,7 +43,7 @@ export function DeveloperMode({
       xp: newXp,
       level: newLevel
     })
-    showStatusMsg('User progression stats updated successfully.')
+    showStatusMsg('Simulation stats updated.')
   }
 
   const handleJsonUpdate = (e: React.FormEvent<HTMLFormElement>) => {
@@ -63,7 +53,7 @@ export function DeveloperMode({
     try {
       const parsed = JSON.parse(jsonStr)
       updateProfile(parsed)
-      showStatusMsg('Profile synced with manual JSON overwrite.')
+      showStatusMsg('Simulation updated with manual JSON overwrite.')
     } catch (err) {
       alert('Invalid JSON structure. Please check syntax.')
     }
@@ -201,7 +191,6 @@ export function DeveloperMode({
           questsCompleted: newCompletedQuests.length + newCompletedBossQuests.length
         }
       })
-      setSelectedQuestId(questId)
       showStatusMsg(`Active quest pointer rewound to ${questId} and subsequent progress cleared.`)
     }
   }
@@ -212,7 +201,7 @@ export function DeveloperMode({
       {/* DIFFERENTIATION ANCHOR: Developer Mode Terminal Header */}
       <div className="relative overflow-hidden border border-emerald-500/20 bg-[#0A0E0A] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="absolute top-0 right-0 p-1 bg-emerald-500/10 text-emerald-400 font-mono text-[8px] uppercase tracking-widest border-l border-b border-emerald-500/20">
-          Secure Terminal // Core v1.0.5
+          Atelier // Operations
         </div>
         <div className="flex items-center gap-3">
           <div className="relative flex size-10 shrink-0 place-items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -227,7 +216,7 @@ export function DeveloperMode({
               <h1 className="text-lg font-mono font-bold text-white uppercase tracking-wider">Developer Mode</h1>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase">Admin Access</span>
             </div>
-            <p className="text-[var(--color-ink-3)] text-xs mt-0.5">Configure, debug, and dry-run user states and progression rules.</p>
+            <p className="text-[var(--color-ink-3)] text-xs mt-0.5">Monitor synced learner progress and test progression in an isolated simulation.</p>
           </div>
         </div>
 
@@ -249,9 +238,10 @@ export function DeveloperMode({
 
       {/* Tabs Layout */}
       <div className="flex flex-wrap border-b border-[var(--color-rule)] gap-2">
-        {(['sandbox', 'inspector', 'tester', 'debugger'] as TabType[]).map((tab) => {
+        {(['learners', 'sandbox', 'inspector', 'tester', 'debugger'] as TabType[]).map((tab) => {
           let Icon = Beaker
           let label = 'Validation Sandbox'
+          if (tab === 'learners') { Icon = User; label = 'Learner overview' }
           if (tab === 'inspector') { Icon = Database; label = 'Progress Inspector' }
           if (tab === 'tester') { Icon = Award; label = 'Achievement Tester' }
           if (tab === 'debugger') { Icon = Bug; label = 'Quest Debugger' }
@@ -276,6 +266,8 @@ export function DeveloperMode({
 
       {/* Tab Contents */}
       <div className="mt-6">
+        {activeTab === 'learners' && <AdminLearners />}
+        {activeTab !== 'learners' && <p className="text-xs p-3 mb-4 rounded-lg border border-[var(--color-rule)] text-[var(--color-ink-3)]">Local test simulation only. No learner or personal profile data is changed or synced.</p>}
         {activeTab === 'sandbox' && (
           <ValidationSandbox />
         )}
@@ -330,13 +322,13 @@ export function DeveloperMode({
                   <h3 className="text-xs font-mono uppercase tracking-wider text-red-400">Destructive Actions</h3>
                 </div>
                 <p className="text-[11px] text-[var(--color-ink-3)] leading-relaxed">
-                  Reset user progress to defaults (Level 1, 120 XP, unlocks cleared, submissions wiped).
+                  Reset synthetic test data to defaults. No signed-in account data is affected.
                 </p>
                 <button
                   onClick={() => {
-                    if (confirm('Are you sure you want to clear all local storage progress?')) {
+                    if (confirm('Reset this test simulation?')) {
                       resetProgress()
-                      setInputXp('120')
+                      setInputXp('0')
                       setInputLevel('1')
                       showStatusMsg('Progression reset to default state.')
                     }
@@ -344,7 +336,7 @@ export function DeveloperMode({
                   className="w-full h-9 rounded text-xs font-mono uppercase tracking-wider cursor-pointer border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-all flex items-center justify-center gap-1.5"
                 >
                   <RotateCcw size={13} />
-                  Reset Profile State
+                  Reset Simulation
                 </button>
               </div>
             </div>

@@ -92,7 +92,7 @@ export function OnboardingPage({ completeOnboarding }: OnboardingPageProps) {
     'Choose a path to start. You can switch anytime and keep your progress.',
     'We’ll use your experience in ' + pathName + ' to suggest a starting tip.',
     'Choose a daily goal that fits your routine. You can finish a quest over several days.',
-    'Your display name and player tag appear on the leaderboard. A nickname works well.',
+    'Choose a nickname for your profile. Verified public rankings use a separate server-assigned alias.',
     pathName + ' · ' + goal + ' minutes a day',
   ]
 

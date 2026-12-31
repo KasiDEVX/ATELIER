@@ -17,12 +17,12 @@ import { ValidationSandbox } from './pages/ValidationSandbox'
 import { useActivityTracker } from './hooks/useActivityTracker'
 import { LandingPage } from './pages/LandingPage'
 import { OnboardingPage } from './pages/OnboardingPage'
-import { isDeveloper } from './utils/developerAccess'
+import { useDeveloperAccess } from './utils/developerAccess'
 import { DeveloperMode } from './pages/DeveloperMode'
 import { ThemeProvider } from './contexts/ThemeContext'
 
 function AppContent() {
-  const { user, loading, recoveryMode } = useAuth()
+  const { user, session, loading, recoveryMode } = useAuth()
   const progress = useProgress(loading || recoveryMode ? null : user)
   
   const [currentPage, setCurrentPage] = useState('Dashboard')
@@ -45,7 +45,7 @@ function AppContent() {
     }
   }
   
-  const userIsDev = isDeveloper(user)
+  const userIsDev = useDeveloperAccess(loading || recoveryMode ? null : user?.id ?? null, session?.access_token)
 
   // Route guard: Redirect non-developers if they try to access developer routes
   useEffect(() => {
@@ -176,19 +176,9 @@ function AppContent() {
       case 'Leaderboard':
         return <Leaderboard userProgress={progress.userProgress} performanceMode={performanceMode} onBack={() => setCurrentPage('Dashboard')} />
       case 'Sandbox':
-        return <ValidationSandbox />
+        return userIsDev ? <ValidationSandbox /> : null
       case 'DeveloperMode':
-        return (
-          <DeveloperMode
-            userProgress={progress.userProgress}
-            xp={progress.xp}
-            level={progress.level}
-            updateProfile={progress.updateProfile}
-            resetProgress={progress.resetProgress}
-            setSelectedQuestId={setSelectedQuestId}
-            setCurrentPage={setCurrentPage}
-          />
-        )
+        return userIsDev ? <DeveloperMode key={user?.id} /> : null
       case 'Dashboard':
       default:
         return (

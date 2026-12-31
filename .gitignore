@@ -37,3 +37,6 @@ Thumbs.db
 
 # Keep pre-release security findings private
 /docs/security-audit-2026-12-27.md
+
+# Supabase CLI-generated local project metadata
+/supabase/.temp/
