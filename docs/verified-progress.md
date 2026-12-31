@@ -1,6 +1,6 @@
 # Verified progress and public ranking
 
-Practice quests, personal XP, and achievements are unchanged and not authoritative. Only completed server-graded aptitude and C/C++ output-tracing quests count toward verified XP and ranking. Frontend coding quests remain practice-only. C/C++ source is never executed.
+Practice quests, personal XP, and achievements are unchanged and not authoritative. Only server-graded aptitude and C/C++ output-tracing quests count as verified XP. Community ranking also includes a separately labelled, one-time historical credit for previously recorded eligible completions. Frontend coding quests remain practice-only. C/C++ source is never executed.
 
 ## Deploy safely
 
@@ -12,11 +12,11 @@ Practice quests, personal XP, and achievements are unchanged and not authoritati
 
 ## API
 
-All actions use POST JSON and an authenticated bearer token. Status returns verifiedXp, completedQuestIds, nextQuestByPath (aptitude, c, cpp). Start takes path and optional next questId and returns attemptId, questId, title, expiresAt, questions. Submit takes attemptId and an answer map keyed by server question UUID; returns the status fields plus passed and earnedXp. Leaderboard returns up to 50 pseudonymous entries (rank, displayName, verifiedXp, completedCount). No user IDs, email addresses or practice scores are returned.
+All actions use POST JSON and an authenticated bearer token. Status returns verifiedXp, completedQuestIds, legacyXp, legacyQuestIds, nextQuestByPath (aptitude, c, cpp). Start takes path and optional next questId and returns attemptId, questId, title, expiresAt, questions. Submit takes attemptId and an answer map keyed by server question UUID; returns the status fields plus passed and earnedXp. Leaderboard returns up to 50 pseudonymous entries (rank, displayName, verifiedXp, legacyXp, completedCount). No user IDs, email addresses or practice scores are returned.
 
 Attempts expire after 20 minutes. Active attempts are reused so refreshing does not reroll. A valid but wrong submission consumes the attempt and awards nothing. Invalid/missing/extra fields are rejected. A pass earns XP once per quest per user, atomically; subsequent submissions of the retained successful attempt grant zero additional XP. Each path has independent prerequisite ordering. Per-account budgets: ten starts, fifteen submissions and thirty combined reads per minute; sixty newly issued attempts per day. Failed/expired non-awarded attempts older than 30 days are removed periodically during starts. Database tables deny raw API access even to normal signed-in learners; the privileged mutation RPCs are service-role-only with a pinned search path. Verified awards are append-only within the application and are removed if the user is deleted.
 
-The app uses a server-generated pseudonym, not a user's profile name or email. The ranking includes participants with verified awards; account deletion also removes their score and attempts.
+The app uses a server-generated pseudonym, not a user's profile name or email. The ranking includes participants with verified awards or migrated historical credit; account deletion also removes their score and attempts.
 
 ## Limits
 
@@ -40,6 +40,16 @@ Aptitude, C and C++ now use the normal answer screen, including existing hints, 
 
 Unlike the legacy separate start/submit challenge, the exact practice variant is reconstructed at submission time. This verifies answer correctness, not independent work: the practice answer bank remains public, and hints and retries are intentionally allowed. No claim of exam/proctoring integrity is made. The legacy challenge API remains valid for older clients.
 
-The personal quest is still saved using the normal practice completion and reward flow; verified XP is independent and not duplicated. A user with already-awarded verified XP can complete personal practice without a second ranking award. Earlier synced personal completions are not promoted: original responses and server receipts were not retained. The normal quest screen offers a catch-up action for each next eligible completed quest, which awards verified XP only, and Community opens the ordinary quest rather than a second challenge screen. If the server is unavailable, answers remain in the local draft and learners can explicitly save practice only; the app does not silently claim verification. Earlier verified prerequisites remain enforced. For learners with legacy verified progress ahead of personal progress, the Community entry routes to the current unlocked personal quest.
+The personal quest is still saved using the normal practice completion and reward flow; verified XP is independent and not duplicated. A user with already-awarded verified XP can complete personal practice without a second ranking award. Earlier synced personal completions are not promoted to verified XP automatically: original responses and server receipts were not retained. The historical-credit migration below recognizes eligible recorded completions without claiming server grading. The normal quest screen offers a catch-up action for each next eligible completed quest, which awards verified XP only, and Community opens the ordinary quest rather than a second challenge screen. If the server is unavailable, answers remain in the local draft and learners can explicitly save practice only; the app does not silently claim verification. Prerequisites remain enforced against verified and frozen migrated quest credits. For learners with legacy verified progress ahead of personal progress, the Community entry routes to the current unlocked personal quest.
 
 New migration: 20261231041200_unified_practice_verification.sql. It is additive; do not rewrite existing migrations. Apply to an isolated staging database, deploy verified-progress, then validate the normal quest flow and separately approved production release. Run node tests/unified-practice.test.mjs to check real catalog fingerprint parity, malformed requests, grading, sequence and replay protections for all three paths.
+
+## One-time historical ranking credit
+
+Migration 20261231051200_legacy_quest_credit.sql takes a one-time snapshot of completed eligible aptitude/C/C++ quests with matching completed answer submissions and pass records belonging to confirmed non-anonymous accounts. It assigns current catalog XP for each unique quest, not the client-reported XP balance. Existing personal progress and achievements are untouched. The legacy ledger is not browser-writable, and later edits to personal progress cannot add legacy credit.
+
+The Community total is verified XP plus remaining historical credit. It counts each quest only once; server-graded results replace any historical credit for the same quest. The next quest skips already credited quests, while learners may optionally re-answer a credited quest to upgrade its provenance. Unknown quest IDs, incomplete/failed records and frontend coding quests remain excluded. Historical credit is not independently verified; a previously forged client snapshot cannot be conclusively distinguished from legitimate pre-cutover practice.
+
+Deploy the migration and the updated verified-progress Edge Function before the new frontend. A production deployment requires the separate approval and exact target verification. Use synthetic staging accounts only. Never rerun a backfill against live progress after cutover.
+
+Release checks from a clean checkout: npm ci, npx playwright install chromium, npm run test:release. The release gate covers catalog parity, SQL permissions/credit/verification, response redaction, Community view, Developer Mode navigation, all C/C++ submission paths and the production build.

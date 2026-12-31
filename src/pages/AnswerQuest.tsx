@@ -77,11 +77,12 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
     return()=>{rankSequence.current++;window.removeEventListener('focus',focus)}
   },[active,done,token,loadRankStatus])
   const rankAlready=!!rankStatus?.completedQuestIds.includes(quest.id)
+  const rankLegacy=!!rankStatus?.legacyQuestIds.includes(quest.id)
   const rankNext=rankedPath?rankStatus?.nextQuestByPath[rankedPath]:undefined
-  const rankCatchup=!!rankNext&&rankNext!==quest.id&&!rankAlready
+  const rankCatchup=!!rankNext&&rankNext!==quest.id&&!rankAlready&&!rankLegacy
   const earlierQuest=rankCatchup&&rankNext?getQuestById(rankNext):undefined
   const canOpenEarlier=!!earlierQuest&&progressService.getQuestState(earlierQuest,progress)==='done'
-  const rankEligible=rankNext===quest.id&&!rankAlready
+  const rankEligible=(rankNext===quest.id||rankLegacy)&&!rankAlready
   const originals = quest.objectives
   const total = originals.length
   const submitted = result?.overallVerdict === 'pass' && originals.every(o =>
@@ -190,7 +191,7 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
       setRankStatus(result);setRankLoading(false);setRankUnavailable(false)
       if(!result.passed){setError('The server could not verify these answers. Check them again or save practice progress only.');setRankFailed(true);return false}
       setRankFailed(false)
-      setRankMessage(result.earnedXp>0?'Verified! +'+result.earnedXp+' ranking XP earned.':'Verified XP already recorded. No duplicate award.')
+      setRankMessage(rankLegacy?'Historical credit upgraded to verified. No duplicate XP.':result.earnedXp>0?'Verified! +'+result.earnedXp+' ranking XP earned.':'Verified XP already recorded. No duplicate award.')
       return true
     }catch(e){
       if(!mounted.current)return false
@@ -256,8 +257,8 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
         <h1 className="display text-4xl sm:text-5xl">{quest.title}</h1>
       </header>
       {rankedPath&&(active||done)&&token&&<section className="surface-2 rounded-xl border border-[var(--color-rule)] p-4 space-y-2" aria-label="Verified quest status">
-        <p className="font-semibold text-sm">{rankMessage|| (rankAlready?'Verified score recorded':rankLoading?'Checking verified eligibility…':rankEligible?'Server-verified quest':rankCatchup?'Earlier verified quest required':rankUnavailable?'Verified service unavailable':'Personal practice')}</p>
-        {rankEligible&&<p className="text-sm text-[var(--color-ink-2)]">{done?'Re-answer this completed quest once to verify it. Personal XP will not be awarded again.':'Submit your normal answers once to earn both personal and verified XP. Hints and number variations still work.'}</p>}
+        <p className="font-semibold text-sm">{rankMessage|| (rankAlready?'Verified score recorded':rankLoading?'Checking verified eligibility…':rankLegacy?'Historical ranking credit recorded':rankEligible?'Server-verified quest':rankCatchup?'Earlier verified quest required':rankUnavailable?'Verified service unavailable':'Personal practice')}</p>
+        {rankEligible&&<p className="text-sm text-[var(--color-ink-2)]">{done?(rankLegacy?'This quest already counts in the leaderboard. Re-answer it if you want to upgrade historical credit to verified XP, without any duplicate reward.':'Re-answer this completed quest once to verify it. Personal XP will not be awarded again.'):'Submit your normal answers once to earn both personal and verified XP. Hints and number variations still work.'}</p>}
         {rankCatchup&&<p className="text-sm text-[var(--color-ink-2)]">Your earlier personal progress is preserved. The next server-verified quest is {rankNext}. Continue this quest for personal XP, or verify the earlier quests in order.</p>}
         {canOpenEarlier&&onOpenQuest&&rankNext&&<button type="button" className="btn btn-ghost" onClick={()=>onOpenQuest(rankNext)}>Verify earlier quest: {earlierQuest?.title}</button>}
         {rankUnavailable&&<button type="button" className="btn btn-ghost" onClick={()=>void loadRankStatus()}>Retry verified status</button>}

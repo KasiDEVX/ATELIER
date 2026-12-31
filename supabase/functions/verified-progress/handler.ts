@@ -51,9 +51,11 @@ async function readAction(req:Request):Promise<VerifiedAction>{
 function snapshot(x:Record<string,unknown>){
   if(!nonnegative(x.verifiedXp)||!Array.isArray(x.completedQuestIds)||x.completedQuestIds.length>1000||
       !x.completedQuestIds.every(v=>questId(v))||!obj(x.nextQuestByPath))throw new Error('Invalid status')
+  const legacy=x.legacyQuestIds??[]
+  if(!nonnegative(x.legacyXp??0)||!Array.isArray(legacy)||legacy.length>1000||!legacy.every(v=>questId(v))||new Set(legacy).size!==legacy.length||legacy.some(v=>(x.completedQuestIds as unknown[]).includes(v)))throw new Error('Invalid historical credit')
   const next=x.nextQuestByPath
   for(const p of ['aptitude','c','cpp'] as Path[])if(next[p]!==null&&!questId(next[p],p))throw new Error('Invalid status')
-  return {verifiedXp:x.verifiedXp,completedQuestIds:x.completedQuestIds,nextQuestByPath:{aptitude:next.aptitude,c:next.c,cpp:next.cpp}}
+  return {verifiedXp:x.verifiedXp,...(x.legacyXp!==undefined?{legacyXp:x.legacyXp,legacyQuestIds:legacy}:{}),completedQuestIds:x.completedQuestIds,nextQuestByPath:{aptitude:next.aptitude,c:next.c,cpp:next.cpp}}
 }
 function publicResult(action:VerifiedAction,x:unknown):Record<string,unknown>{
   if(!obj(x))throw new Error('Invalid result')
@@ -82,8 +84,8 @@ function publicResult(action:VerifiedAction,x:unknown):Record<string,unknown>{
   if(!Array.isArray(x.entries)||x.entries.length>50)throw new Error('Invalid leaderboard')
   return {entries:x.entries.map(e=>{
     if(!obj(e)||!nonnegative(e.rank)||e.rank<1||typeof e.displayName!=='string'||!/^Learner [0-9a-f]{8}$/.test(e.displayName)||
-      !nonnegative(e.verifiedXp)||!nonnegative(e.completedCount))throw new Error('Invalid leaderboard')
-    return {rank:e.rank,displayName:e.displayName,verifiedXp:e.verifiedXp,completedCount:e.completedCount}
+      !nonnegative(e.verifiedXp)||!nonnegative(e.legacyXp??0)||!nonnegative(e.completedCount))throw new Error('Invalid leaderboard')
+    return {rank:e.rank,displayName:e.displayName,verifiedXp:e.verifiedXp,...(e.legacyXp!==undefined?{legacyXp:e.legacyXp}:{}),completedCount:e.completedCount}
   })}
 }
 const errors:Record<number,string>={400:'Answer every question exactly once.',404:'Verified attempt not found.',409:'Only the next verified quest can be started.',410:'Verified attempt expired. Start a new one.',429:'Too many verified requests. Try again later.',503:'Verified progress temporarily unavailable.'}

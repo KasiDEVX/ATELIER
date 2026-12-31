@@ -35,13 +35,13 @@ try {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } })
   const calls = []
   let failStatus = true, failRanking = true, counter = 0, submitCounter = 0, delayA
-  const A = {verifiedXp:100,completedQuestIds:['apt-01'],nextQuestByPath:{aptitude:'apt-09',c:'c-01',cpp:'cpp-01'}}
+  const A = {verifiedXp:100,legacyXp:55,legacyQuestIds:['apt-02'],completedQuestIds:['apt-01'],nextQuestByPath:{aptitude:'apt-09',c:'c-01',cpp:'cpp-01'}}
   const B = {verifiedXp:7,completedQuestIds:[],nextQuestByPath:{aptitude:'apt-01',c:'c-01',cpp:'cpp-01'}}
   const questions = [
     {id:'q-1',description:'Literal <script>window.injected=true</script> output',kind:'choice',choices:['One','Two']},
     {id:'q-2',description:'Exact output',kind:'text'},
   ]
-  const entry = {rank:1,displayName:'<img src=x onerror="window.injected=true">',verifiedXp:100,completedCount:1}
+  const entry = {rank:1,displayName:'<img src=x onerror="window.injected=true">',verifiedXp:100,legacyXp:55,completedCount:2}
   await page.route('**/*',async route=>{
     const req=route.request(), u=new URL(req.url())
     if (u.origin !== origin) {
@@ -104,6 +104,8 @@ try {
   await page.getByText('Rankings unavailable.',{exact:false}).waitFor()
   await page.getByRole('button',{name:'Retry verified status'}).click()
   await page.getByTestId('verified-xp').filter({hasText:'100'}).waitFor()
+  assert.equal(await page.getByTestId('ranking-xp').innerText(),'155')
+  await page.getByText('55 historical XP',{exact:false}).waitFor()
   await page.getByRole('button',{name:'Refresh verified rankings'}).click()
   await page.getByText(entry.displayName,{exact:true}).waitFor()
   assert.equal(await page.evaluate(()=>window.injected),undefined)
@@ -139,6 +141,8 @@ try {
   delayA()
   await page.waitForTimeout(150)
   assert.equal(await page.getByTestId('verified-xp').innerText(),'7')
+  assert.equal(await page.getByTestId('ranking-xp').innerText(),'7')
+  assert.equal(await page.getByText('55 historical XP',{exact:false}).count(),0)
   assert.equal(await page.getByRole('button',{name:'Submit verified challenge'}).count(),0)
   assert.equal(await page.getByText('Verified challenge passed',{exact:true}).count(),0)
   // Personal stats still come from the separate untouched practice snapshot.

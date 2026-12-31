@@ -4,6 +4,8 @@ export const verifiedPaths = ['aptitude', 'c', 'cpp'] as const
 export type VerifiedPath = typeof verifiedPaths[number]
 export type VerifiedStatus = {
   verifiedXp: number
+  legacyXp: number
+  legacyQuestIds: string[]
   completedQuestIds: string[]
   nextQuestByPath: Record<VerifiedPath, string | null>
 }
@@ -21,7 +23,7 @@ export type VerifiedAttempt = {
   questions: VerifiedQuestion[]
 }
 export type VerifiedResult = VerifiedStatus & { passed: boolean; earnedXp: number }
-export type VerifiedEntry = { rank: number; displayName: string; verifiedXp: number; completedCount: number }
+export type VerifiedEntry = { rank: number; displayName: string; verifiedXp: number; legacyXp: number; completedCount: number }
 export type VerifiedPracticeAnswer = {variant:number;fingerprint:string;answer:string}
 type Action =
   | { action: 'status' }
@@ -69,10 +71,14 @@ function status(value: unknown): VerifiedStatus {
   if (!Array.isArray(v.completedQuestIds) || v.completedQuestIds.length > 1000) throw new VerifiedProgressError()
   const completedQuestIds = v.completedQuestIds.map(id)
   if (new Set(completedQuestIds).size !== completedQuestIds.length) throw new VerifiedProgressError()
+  const legacy = v.legacyQuestIds ?? []
+  if (!Array.isArray(legacy) || legacy.length > 1000) throw new VerifiedProgressError()
+  const legacyQuestIds = legacy.map(id)
+  if (new Set(legacyQuestIds).size !== legacyQuestIds.length || legacyQuestIds.some(quest => completedQuestIds.includes(quest))) throw new VerifiedProgressError()
   const nextQuestByPath = Object.fromEntries(verifiedPaths.map(path => [
     path, next[path] === null ? null : id(next[path])
   ])) as VerifiedStatus['nextQuestByPath']
-  return { verifiedXp: int(v.verifiedXp), completedQuestIds, nextQuestByPath }
+  return { verifiedXp: int(v.verifiedXp), legacyXp: int(v.legacyXp ?? 0), legacyQuestIds, completedQuestIds, nextQuestByPath }
 }
 function attempt(value: unknown): VerifiedAttempt {
   const v = object(value)
@@ -108,7 +114,7 @@ function entries(value: unknown): VerifiedEntry[] {
   return v.entries.map(item => {
     const row = object(item)
     return { rank: int(row.rank, 1), displayName: str(row.displayName, 120),
-      verifiedXp: int(row.verifiedXp), completedCount: int(row.completedCount) }
+      verifiedXp: int(row.verifiedXp), legacyXp: int(row.legacyXp ?? 0), completedCount: int(row.completedCount) }
   })
 }
 async function invoke<T>(accessToken: string, body: Action, parse: (value: unknown) => T): Promise<T> {

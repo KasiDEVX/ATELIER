@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, ShieldCheck, Trophy, RotateCcw, AlertCircle } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { getQuestById } from '../data/learningPath'
 import {
   verifiedProgressClient, verifiedErrorMessage, VerifiedProgressError, verifiedPaths,
   type VerifiedAttempt, type VerifiedEntry, type VerifiedPath, type VerifiedResult, type VerifiedStatus,
@@ -118,7 +119,7 @@ export function VerifiedCommunitySession({ accessToken,onOpenQuest }: { accessTo
       const next = await verifiedProgressClient.submit(token.current, current.attemptId, submittedAnswers)
       if (!mounted.current || seq !== operationSequence.current) return
       setStatus({ kind: 'ready', value: {
-        verifiedXp: next.verifiedXp, completedQuestIds: next.completedQuestIds, nextQuestByPath: next.nextQuestByPath
+        ...next
       } })
       setOutcome(next)
       setChallenge(null)
@@ -147,18 +148,21 @@ export function VerifiedCommunitySession({ accessToken,onOpenQuest }: { accessTo
     <section className="surface-2 gold-edge rounded-2xl p-5 sm:p-7 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="kicker">Server-graded quest progress</span>
-          <h2 className="display text-2xl mt-1 flex items-center gap-2"><ShieldCheck size={24} aria-hidden="true" className="text-[var(--color-accent)]" /> Verified practice</h2>
+          <span className="kicker">Community quest progress</span>
+          <h2 className="display text-2xl mt-1 flex items-center gap-2"><ShieldCheck size={24} aria-hidden="true" className="text-[var(--color-accent)]" /> Ranking progress</h2>
         </div>
         <div className="surface-2 px-4 py-3 rounded-xl min-w-0">
+          <p className="text-sm text-[var(--color-ink-2)]">Ranking XP</p>
+          <p className="display text-3xl" data-testid="ranking-xp">{status.kind === 'ready' ? (status.value.verifiedXp + status.value.legacyXp).toLocaleString() : '-'}</p>
           <p className="text-sm text-[var(--color-ink-2)]">Verified XP</p>
-          <p className="display text-3xl" data-testid="verified-xp">
+          <p className="font-semibold" data-testid="verified-xp">
             {status.kind === 'ready' ? status.value.verifiedXp.toLocaleString() : '—'}
           </p>
           {status.kind === 'ready' && <p className="text-xs">{status.value.completedQuestIds.length} verified quests</p>}
+          {status.kind === 'ready' && status.value.legacyQuestIds.length > 0 && <p className="text-xs mt-2">{status.value.legacyXp.toLocaleString()} historical XP · {status.value.legacyQuestIds.length} migrated quests</p>}
         </div>
       </div>
-      <p className="text-sm text-[var(--color-ink-2)]">Server-verified practice, not proctored. Eligible aptitude, C and C++ submissions in the normal quest screen earn verified XP. Previous personal practice is preserved, not retroactively verified. Frontend quests remain practice-only.</p>
+      <p className="text-sm text-[var(--color-ink-2)]">Completed aptitude, C and C++ quests from before the migration receive historical ranking credit. New eligible submissions earn server-verified XP. Historical credit is never called verified; passing a previous quest upgrades its credit without counting it twice. Frontend quests remain personal practice.</p>
       {status.kind === 'loading' && <p role="status">Loading verified progress…</p>}
       {status.kind === 'error' && <div role="alert" className="surface-2 rounded-xl p-4 space-y-3">
         <p className="flex items-center gap-2"><AlertCircle size={18} aria-hidden="true" /> {status.message}</p>
@@ -170,8 +174,8 @@ export function VerifiedCommunitySession({ accessToken,onOpenQuest }: { accessTo
           value={path} disabled={busy !== null} onChange={e => { setPath(e.target.value as VerifiedPath); setOutcome(null); setError(null) }}>
           {verifiedPaths.map(p => <option key={p} value={p}>{paths[p]}</option>)}
         </select>
-        {nextQuest ? <p className="text-sm text-[var(--color-ink-2)]">Next server-issued challenge: <span className="font-semibold">{nextQuest}</span></p>
-          : <p role="status">{paths[path]} has no remaining verified challenges.</p>}
+        {nextQuest ? <p className="text-sm text-[var(--color-ink-2)]">Next ranked quest: <span className="font-semibold">{getQuestById(nextQuest)?.title ?? nextQuest}</span></p>
+          : <p role="status">{paths[path]} has no remaining uncredited challenges.</p>}
         <button type="button" className="study-primary disabled:opacity-50" disabled={!nextQuest || busy !== null} onClick={() => {if(onOpenQuest&&nextQuest)onOpenQuest(path,nextQuest);else void start()}}>
           {onOpenQuest?'Open learning quest':busy === 'start' ? 'Preparing challenge…' : 'Start verified challenge'}
         </button>
@@ -223,23 +227,23 @@ export function VerifiedCommunitySession({ accessToken,onOpenQuest }: { accessTo
     <section className="surface-2 rounded-2xl p-5 sm:p-7 space-y-4">
       <div className="flex flex-wrap gap-3 justify-between items-center">
         <div>
-          <span className="kicker">Server-owned rankings</span>
-          <h2 className="display text-2xl flex gap-2 items-center"><Trophy size={22} aria-hidden="true" /> Verified rankings</h2>
+          <span className="kicker">Community rankings</span>
+          <h2 className="display text-2xl flex gap-2 items-center"><Trophy size={22} aria-hidden="true" /> Quest leaderboard</h2>
         </div>
         <button type="button" className="surface-2 px-3 py-2 rounded-lg border border-[var(--color-rule-2)] text-sm flex items-center gap-2"
           disabled={ranking.kind === 'loading'} onClick={() => void loadRanking()} aria-label="Refresh verified rankings">
           <RotateCcw size={16} aria-hidden="true" /> Refresh
         </button>
       </div>
-      <p className="text-sm text-[var(--color-ink-2)]">Only verified awards count here. Learners are shown by a server-assigned display name.</p>
+      <p className="text-sm text-[var(--color-ink-2)]">Ranked by verified XP plus one-time historical credit. Each quest counts once. Learners use server-assigned display names.</p>
       {ranking.kind === 'loading' ? <p role="status">Loading verified rankings…</p>
         : ranking.kind === 'error' ? <p role="alert">Rankings unavailable. {ranking.message}</p>
-          : ranking.value.length === 0 ? <p role="status">No verified scores have been recorded yet.</p>
+          : ranking.value.length === 0 ? <p role="status">No ranking credit has been recorded yet. Complete an eligible learning quest to join.</p>
             : <ol className="space-y-2" aria-label="Verified ranking entries">
               {ranking.value.map((row, i) => <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border border-[var(--color-rule-2)] rounded-xl p-3">
                 <span className="font-semibold">#{row.rank}</span>
-                <div className="min-w-0"><p className="font-semibold break-words">{row.displayName}</p><p className="text-xs text-[var(--color-ink-2)]">{row.completedCount} verified quests</p></div>
-                <div className="text-right"><p className="font-bold">{row.verifiedXp.toLocaleString()}</p><p className="text-xs">verified XP</p></div>
+                <div className="min-w-0"><p className="font-semibold break-words">{row.displayName}</p><p className="text-xs text-[var(--color-ink-2)]">{row.completedCount} credited quests</p></div>
+                <div className="text-right"><p className="font-bold">{(row.verifiedXp+row.legacyXp).toLocaleString()}</p><p className="text-xs">ranking XP</p><p className="text-xs">{row.verifiedXp.toLocaleString()} verified · {row.legacyXp.toLocaleString()} historical</p></div>
               </li>)}
             </ol>}
     </section>

@@ -42,7 +42,7 @@ export function Leaderboard({ userProgress, onBack, onOpenVerifiedQuest }: Leade
               {personal ? 'Personal bests' : 'Leaderboard'}
             </h1>
             <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.7] text-[var(--color-ink-2)] font-light">
-              Review your personal study progress or rankings earned by server-graded learning quests.
+              Review your personal study progress or community rankings from historical and server-graded quest credit.
             </p>
           </div>
           <Trophy size={48} className="text-[var(--color-accent)] opacity-80 shrink-0 hidden md:block" />
