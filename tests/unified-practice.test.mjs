@@ -9,10 +9,11 @@ const bundle=await build({stdin:{contents:[
  "export { materializePractice } from './supabase/functions/verified-progress/practice.ts'",
  "export { practiceResponses } from './src/lib/practiceVerification.ts'",
  "export { getQuestById } from './src/data/learningPath.ts'",
+ "export { validateAnswers } from './src/services/validators/answerValidator.ts'",
  "export { materializeAptitudeObjective } from './src/data/aptitudeVariants.ts'",
  "export { createVerifiedHandler } from './supabase/functions/verified-progress/handler.ts'"
 ].join('\n'),resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'esm',write:false})
-const {GENERATED_CATALOG,materializePractice,practiceResponses,getQuestById,materializeAptitudeObjective,createVerifiedHandler}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'))
+const {GENERATED_CATALOG,materializePractice,practiceResponses,getQuestById,validateAnswers,materializeAptitudeObjective,createVerifiedHandler}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'))
 async function render(q,indices){
  const quest=getQuestById(q.questId);assert(quest)
  const answers=Object.fromEntries(quest.objectives.map((o,i)=>[o.id,materializeAptitudeObjective(o,indices[i]).answer.expected]))
@@ -78,5 +79,22 @@ try{
  assert.equal((await call('status',A)).verifiedXp,first.xp)
  const board=await call('leaderboard',A);assert.equal(board.entries.length,2)
  assert(board.entries.every(e=>/^Learner [0-9a-f]{8}$/.test(e.displayName)&&Object.keys(e).sort().join(',')==='completedCount,displayName,rank,verifiedXp'))
+ for(const [path,user] of [['c','10000000-1000-4000-8000-100000000033'],['cpp','10000000-1000-4000-8000-100000000044']]){
+  await db.exec('reset role'); await db.query('insert into auth.users values ($1)',[user]); await db.exec('set role service_role')
+  const quests=GENERATED_CATALOG.filter(q=>q.path===path); assert.equal(quests.length,6)
+  let total=0
+  for(const q of quests){
+   const quest=getQuestById(q.questId), answers=Object.fromEntries(quest.objectives.map(o=>[o.id,o.answer.expected]))
+   assert.equal(validateAnswers(quest,answers).overallVerdict,'pass',q.questId)
+   const {attempt}=await render(q,q.objectives.map(()=>0))
+   if(quest.objectives.length>1){
+    const wrong=structuredClone(attempt);wrong.answers[Object.keys(wrong.answers)[0]]='wrong'
+    assert.equal((await grade(user,q,wrong)).earnedXp,0);assert.equal((await call('status',user)).verifiedXp,total)
+   }
+   const award=await grade(user,q,attempt);total+=q.xp;assert.equal(award.passed,true,q.questId);assert.equal(award.earnedXp,q.xp);assert.equal(award.verifiedXp,total)
+  }
+  assert.equal((await call('status',user)).nextQuestByPath[path],null)
+ }
+ console.log('PASS all 12 C/C++ quests including multi-objective boss wrong/retry and exact local/SQL grading.')
  console.log('PASS unified SQL: direct RPC authorization, prerequisites, malformed and wrong answers, exactly-once replay/concurrent award, independent C and C++ paths, separate account scores.')
 }finally{await db.close()}

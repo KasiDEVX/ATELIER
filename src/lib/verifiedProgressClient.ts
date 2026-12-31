@@ -117,7 +117,7 @@ async function invoke<T>(accessToken: string, body: Action, parse: (value: unkno
     // Capture the signed-in account's explicit token per request. Never use a
     // client-supplied identity or score, and never fall back to legacy rows.
     const { data, error } = await supabase.functions.invoke<unknown>('verified-progress', {
-      body, headers: { Authorization: 'Bearer ' + accessToken }
+      body, headers: { Authorization: 'Bearer ' + accessToken }, timeout: 12000
     })
     if (error) {
       const context = (error as { context?: { status?: unknown } }).context

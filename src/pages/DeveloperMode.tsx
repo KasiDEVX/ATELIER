@@ -250,6 +250,8 @@ export function DeveloperMode() {
           return (
             <button
               key={tab}
+              type="button"
+              aria-pressed={isActive}
               onClick={() => setActiveTab(tab)}
               className={`flex items-center gap-2 px-4 py-2 text-xs font-mono tracking-wider uppercase border-b-2 transition-all cursor-pointer ${
                 isActive 

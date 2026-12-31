@@ -46,7 +46,7 @@ function AppContent() {
     }
   }
   
-  const userIsDev = useDeveloperAccess(loading || recoveryMode ? null : user?.id ?? null, session?.access_token)
+  const userIsDev = useDeveloperAccess(loading || recoveryMode ? null : user?.id ?? null, session?.user.id === user?.id ? session?.access_token : undefined)
 
   // Route guard: Redirect non-developers if they try to access developer routes
   useEffect(() => {
@@ -186,7 +186,7 @@ function AppContent() {
       case 'Sandbox':
         return userIsDev ? <ValidationSandbox /> : null
       case 'DeveloperMode':
-        return userIsDev ? <DeveloperMode key={user?.id} /> : null
+        return userIsDev ? <DeveloperMode key={'developer:'+user?.id} /> : null
       case 'Dashboard':
       default:
         return (
@@ -240,7 +240,7 @@ function AppContent() {
     >
       {renderCurrentPage()}
 
-      <RewardCelebration key={user.id} accountId={user.id} next={openCurrentQuest}/>
+      <RewardCelebration key={'rewards:'+user.id} accountId={user.id} next={openCurrentQuest}/>
     </MainLayout>
   )
 }

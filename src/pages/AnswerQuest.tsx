@@ -238,8 +238,9 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
     if (locked || !value?.trim() || retry) return
     const wasCorrect = validateObjectiveAnswer(questions[index],value).passed
     playSound(wasCorrect ? 'correct' : 'incorrect')
-    if (aptitude || total > 1 || done) setDraft(previous => ({ ...previous, checked: { ...previous.checked, [id]: true } }))
-    else void saveAnswers()
+    // Local feedback and its draft must not depend on the ranking network.
+    setDraft(previous => ({ ...previous, checked: { ...previous.checked, [id]: true } }))
+    if (!aptitude && total === 1 && !done && !rankUnavailable) void saveAnswers()
   }
 
   return (
@@ -431,7 +432,8 @@ export function AnswerQuest({quest, progress, submit, complete, isCompleting, ba
                 {busy ? 'Checking.' : 'Check answer'}
               </button>
             )}
-            {active&&rankFailed&&!submitted&&<button type="button" disabled={busy} onClick={()=>void saveAnswers(true)} className="text-sm underline">Save practice only (no verified XP)</button>}
+            {active&&correct===total&&(rankFailed||rankUnavailable)&&!submitted&&<button type="button" disabled={busy} onClick={()=>void saveAnswers(true)} className="btn btn-ghost">Save practice only (no verified XP)</button>}
+            {active&&rankFailed&&correct===total&&!submitted&&<button type="button" disabled={busy} onClick={()=>{setDraft(previous=>({...previous,checked:{}}));setRankFailed(false);setError('')}} className="text-sm underline">Edit checked answers</button>}
             {active && !submitted && <span className="text-sm text-[var(--color-ink-2)]">{saveStatus}</span>}
           </div>
         </section>
