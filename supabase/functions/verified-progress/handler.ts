@@ -1,8 +1,10 @@
+import type { PracticeAnswer } from './practice.ts'
 export type Path = 'aptitude'|'c'|'cpp'
 export type VerifiedAction =
   | {action:'status'} | {action:'leaderboard'}
   | {action:'start';path:Path;questId?:string}
   | {action:'submit';attemptId:string;answers:Record<string,string>}
+  | {action:'practice';path:Path;questId:string;answers:PracticeAnswer[]}
 export type VerifiedDeps = {
   authenticate(token:string):Promise<string|null>
   dispatch(userId:string,action:VerifiedAction):Promise<unknown>
@@ -42,6 +44,8 @@ async function readAction(req:Request):Promise<VerifiedAction>{
     if(entries.length>=1&&entries.length<=10&&entries.every(([k,v])=>uuid.test(k)&&typeof v==='string'&&v.length<=1024))
       return {action:'submit',attemptId:data.attemptId,answers:Object.fromEntries(entries) as Record<string,string>}
   }
+  if(data.action==='practice'&&exact(data,['action','path','questId','answers'])&&validPath(data.path)&&questId(data.questId,data.path)&&Array.isArray(data.answers)&&data.answers.length>=1&&data.answers.length<=10&&data.answers.every(a=>obj(a)&&exact(a,['variant','fingerprint','answer'])&&nonnegative(a.variant)&&a.variant<=12&&typeof a.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(a.fingerprint)&&typeof a.answer==='string'&&a.answer.length<=1024))
+    return {action:'practice',path:data.path,questId:data.questId,answers:data.answers as PracticeAnswer[]}
   throw new InputError(400,'Invalid verified request.')
 }
 function snapshot(x:Record<string,unknown>){
@@ -54,7 +58,7 @@ function snapshot(x:Record<string,unknown>){
 function publicResult(action:VerifiedAction,x:unknown):Record<string,unknown>{
   if(!obj(x))throw new Error('Invalid result')
   if(action.action==='status')return snapshot(x)
-  if(action.action==='submit'){
+  if(action.action==='submit'||action.action==='practice'){
     if(typeof x.passed!=='boolean'||!nonnegative(x.earnedXp)||x.earnedXp>1000||(!x.passed&&x.earnedXp!==0))throw new Error('Invalid result')
     return {...snapshot(x),passed:x.passed,earnedXp:x.earnedXp}
   }

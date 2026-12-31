@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Trophy, ArrowLeft } from 'lucide-react'
 import { UserProgress } from '../data/userProgress'
+import type { VerifiedPath } from '../lib/verifiedProgressClient'
 import { VerifiedCommunity } from './VerifiedCommunity'
 
 interface LeaderboardProps {
   userProgress: UserProgress;
   performanceMode?: 'auto' | 'high-performance';
   onBack?: () => void;
+  onOpenVerifiedQuest?: (path:VerifiedPath,id:string)=>void;
 }
 
 const lift = {
@@ -15,7 +17,7 @@ const lift = {
   show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] } },
 }
 
-export function Leaderboard({ userProgress, onBack }: LeaderboardProps) {
+export function Leaderboard({ userProgress, onBack, onOpenVerifiedQuest }: LeaderboardProps) {
   
   const [personal, setPersonal] = useState(true)
   return (
@@ -40,7 +42,7 @@ export function Leaderboard({ userProgress, onBack }: LeaderboardProps) {
               {personal ? 'Personal bests' : 'Leaderboard'}
             </h1>
             <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.7] text-[var(--color-ink-2)] font-light">
-              Review your personal study progress or earn separate server-verified XP in community practice.
+              Review your personal study progress or rankings earned by server-graded learning quests.
             </p>
           </div>
           <Trophy size={48} className="text-[var(--color-accent)] opacity-80 shrink-0 hidden md:block" />
@@ -62,7 +64,7 @@ export function Leaderboard({ userProgress, onBack }: LeaderboardProps) {
             {minutes} min {minutes > 0 && minutes === Math.max(...week) && <Trophy size={16}/>}
           </div>)}
         <p>Best sign-in streak · {userProgress.stats.longestStreak} days</p>
-      </section> : <VerifiedCommunity />}
+      </section> : <VerifiedCommunity onOpenQuest={onOpenVerifiedQuest} />}
     </motion.div>
   )
 }

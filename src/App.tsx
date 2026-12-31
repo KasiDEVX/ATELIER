@@ -10,6 +10,7 @@ import { Profile } from './pages/Profile'
 import { Leaderboard } from './pages/Leaderboard'
 import { Mentor } from './pages/Mentor'
 import { Achievements } from './pages/Achievements'
+import { progressService } from './services/progressService'
 import { useProgress } from './hooks/useProgress'
 import { getQuestById, allQuestSections } from './data/learningPath'
 import { RewardCelebration } from './components/RewardCelebration'
@@ -141,7 +142,7 @@ function AppContent() {
         const selected = getQuestById(selectedQuestId)
         const submission = submissions?.[selectedQuestId] ?? null
         const screenKey = user?.id + ':' + selectedQuestId
-        if (selected?.objectives.some(o => o.answer)) return <AnswerQuest key={screenKey} onNext={openCurrentQuest} quest={selected} progress={progress.userProgress} submit={progress.submitQuest} complete={progress.completeActiveQuest} isCompleting={progress.isCompleting} back={() => setCurrentPage('Questline')} />
+        if (selected?.objectives.some(o => o.answer)) return <AnswerQuest key={screenKey} onNext={openCurrentQuest} onOpenQuest={id=>setSelectedQuestId(id)} quest={selected} progress={progress.userProgress} submit={progress.submitQuest} complete={progress.completeActiveQuest} isCompleting={progress.isCompleting} back={() => setCurrentPage('Questline')} />
         return (
           <QuestDetail key={screenKey}
             userProgress={progress.userProgress}
@@ -174,7 +175,14 @@ function AppContent() {
           />
         )
       case 'Leaderboard':
-        return <Leaderboard userProgress={progress.userProgress} performanceMode={performanceMode} onBack={() => setCurrentPage('Dashboard')} />
+        return <Leaderboard userProgress={progress.userProgress} performanceMode={performanceMode} onBack={() => setCurrentPage('Dashboard')} onOpenVerifiedQuest={(path,id)=>{
+          const quest=getQuestById(id)
+          if(!quest)return
+          const state=progressService.getQuestState(quest,progress.userProgress)
+          const next=state==='locked'?progressService.getActiveQuestForPath(path,progress.userProgress):id
+          progress.switchPath(path)
+          if(next){setSelectedQuestId(next);setCurrentPage('QuestDetail')}else setCurrentPage('Questline')
+        }} />
       case 'Sandbox':
         return userIsDev ? <ValidationSandbox /> : null
       case 'DeveloperMode':

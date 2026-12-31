@@ -22,11 +22,13 @@ export type VerifiedAttempt = {
 }
 export type VerifiedResult = VerifiedStatus & { passed: boolean; earnedXp: number }
 export type VerifiedEntry = { rank: number; displayName: string; verifiedXp: number; completedCount: number }
+export type VerifiedPracticeAnswer = {variant:number;fingerprint:string;answer:string}
 type Action =
   | { action: 'status' }
   | { action: 'leaderboard' }
   | { action: 'start'; path: VerifiedPath; questId: string }
   | { action: 'submit'; attemptId: string; answers: Record<string, string> }
+  | { action: 'practice'; path: VerifiedPath; questId: string; answers: VerifiedPracticeAnswer[] }
 export class VerifiedProgressError extends Error {
   constructor(public readonly status?: number) {
     super('Verified service request failed')
@@ -136,6 +138,8 @@ export const verifiedProgressClient = {
     if (next.questId !== questId) throw new VerifiedProgressError()
     return next
   }),
+  practice: (token:string,path:VerifiedPath,questId:string,answers:VerifiedPracticeAnswer[]) =>
+    invoke(token,{action:'practice',path,questId,answers},result),
   submit: (token: string, attemptId: string, answers: Record<string, string>) =>
     invoke(token, { action: 'submit', attemptId, answers }, result)
 }

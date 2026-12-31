@@ -9,7 +9,8 @@ import {
 const paths: Record<VerifiedPath, string> = { aptitude: 'Interview aptitude', c: 'C code tracing', cpp: 'C++ code tracing' }
 type Load<T> = { kind: 'loading' } | { kind: 'ready'; value: T } | { kind: 'error'; message: string }
 
-export function VerifiedCommunity() {
+type OpenQuest=(path:VerifiedPath,id:string)=>void
+export function VerifiedCommunity({onOpenQuest}:{onOpenQuest?:OpenQuest}={}) {
   const { user, session, loading, recoveryMode } = useAuth()
   if (loading) return <p role="status" className="surface-2 p-5">Checking sign-in…</p>
   if (recoveryMode || !user || !session?.access_token || session.user.id !== user.id) {
@@ -18,13 +19,13 @@ export function VerifiedCommunity() {
       <p className="text-[var(--color-ink-2)]">Sign in to access server-verified challenges and verified XP.</p>
     </section>
   }
-  return <VerifiedCommunitySession key={user.id} accessToken={session.access_token} />
+  return <VerifiedCommunitySession key={user.id} accessToken={session.access_token} onOpenQuest={onOpenQuest} />
 }
 
 // This view is always keyed by the signed-in account. Changing accounts removes
 // all attempt/answer/result/ranking state; delayed responses cannot update a new
 // account's view. No verified data is persisted into the practice snapshot.
-export function VerifiedCommunitySession({ accessToken }: { accessToken: string }) {
+export function VerifiedCommunitySession({ accessToken,onOpenQuest }: { accessToken: string;onOpenQuest?:OpenQuest }) {
   const [status, setStatus] = useState<Load<VerifiedStatus>>({ kind: 'loading' })
   const [ranking, setRanking] = useState<Load<VerifiedEntry[]>>({ kind: 'loading' })
   const [path, setPath] = useState<VerifiedPath>('aptitude')
@@ -146,7 +147,7 @@ export function VerifiedCommunitySession({ accessToken }: { accessToken: string 
     <section className="surface-2 gold-edge rounded-2xl p-5 sm:p-7 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="kicker">Separate from personal practice</span>
+          <span className="kicker">Server-graded quest progress</span>
           <h2 className="display text-2xl mt-1 flex items-center gap-2"><ShieldCheck size={24} aria-hidden="true" className="text-[var(--color-accent)]" /> Verified practice</h2>
         </div>
         <div className="surface-2 px-4 py-3 rounded-xl min-w-0">
@@ -157,7 +158,7 @@ export function VerifiedCommunitySession({ accessToken }: { accessToken: string 
           {status.kind === 'ready' && <p className="text-xs">{status.value.completedQuestIds.length} verified quests</p>}
         </div>
       </div>
-      <p className="text-sm text-[var(--color-ink-2)]">Server-verified practice, not proctored. Only eligible aptitude, C and C++ tracing challenges earn verified XP for public rankings. Your previous and current personal practice XP remains separate and is not retroactively verified. Frontend quests remain practice-only.</p>
+      <p className="text-sm text-[var(--color-ink-2)]">Server-verified practice, not proctored. Eligible aptitude, C and C++ submissions in the normal quest screen earn verified XP. Previous personal practice is preserved, not retroactively verified. Frontend quests remain practice-only.</p>
       {status.kind === 'loading' && <p role="status">Loading verified progress…</p>}
       {status.kind === 'error' && <div role="alert" className="surface-2 rounded-xl p-4 space-y-3">
         <p className="flex items-center gap-2"><AlertCircle size={18} aria-hidden="true" /> {status.message}</p>
@@ -171,8 +172,8 @@ export function VerifiedCommunitySession({ accessToken }: { accessToken: string 
         </select>
         {nextQuest ? <p className="text-sm text-[var(--color-ink-2)]">Next server-issued challenge: <span className="font-semibold">{nextQuest}</span></p>
           : <p role="status">{paths[path]} has no remaining verified challenges.</p>}
-        <button type="button" className="study-primary disabled:opacity-50" disabled={!nextQuest || busy !== null} onClick={() => void start()}>
-          {busy === 'start' ? 'Preparing challenge…' : 'Start verified challenge'}
+        <button type="button" className="study-primary disabled:opacity-50" disabled={!nextQuest || busy !== null} onClick={() => {if(onOpenQuest&&nextQuest)onOpenQuest(path,nextQuest);else void start()}}>
+          {onOpenQuest?'Open learning quest':busy === 'start' ? 'Preparing challenge…' : 'Start verified challenge'}
         </button>
       </div>}
       {error && <p role="alert" className="surface-2 rounded-xl p-3 text-sm break-words flex items-start gap-2"><AlertCircle className="shrink-0 mt-0.5" size={18} aria-hidden="true" />{error}</p>}
